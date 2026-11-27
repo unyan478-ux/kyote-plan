@@ -1,0 +1,1469 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>共テ8週間プラン</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Barlow+Condensed:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap">
+<style>
+html,body{margin:0;padding:0}body{padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}
+/* Layout: 受験票＋時間割表。スマホ1カラム。上に残り日数とタブを固定し、時間割は左に時刻の列、右端にマークシートの楕円でチェックする */
+:root{
+  --bg:#F2F4F7; --surface:#FFFFFF; --surface-2:#E8ECF1; --ink:#17202B; --muted:#586372; --line:#D5DBE3;
+  --mark:#B3305A; --graphite:#2A2E33; --shadow:rgba(16,24,40,.10);
+  --night:#394A90; --night-soft:#E2E6F6;
+  --focus:#965C0C; --focus-soft:#F5E9D3;
+  --exam:#B3305A; --exam-soft:#F6DEE6;
+  --prep:#3A7550; --prep-soft:#DDECE2;
+  --after:#1E7074; --after-soft:#D6EDED;
+  --ok:#2B7A4B; --warn:#975A05; --bad:#B42318;
+  --font-body:"BIZ UDPGothic","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;
+  --font-display:"Zen Kaku Gothic New","BIZ UDPGothic","Hiragino Sans","Noto Sans JP",sans-serif;
+  --font-num:"Barlow Condensed","Arial Narrow","BIZ UDPGothic",sans-serif;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0D1218; --surface:#151C25; --surface-2:#1D2631; --ink:#E4E8EE; --muted:#9AA5B3; --line:#2B3542;
+    --mark:#E66D92; --graphite:#E4E8EE; --shadow:rgba(0,0,0,.45);
+    --night:#9CA9F2; --night-soft:#1E2646;
+    --focus:#E9B85F; --focus-soft:#2F2618;
+    --exam:#E66D92; --exam-soft:#3A1C28;
+    --prep:#89C79B; --prep-soft:#192D21;
+    --after:#72C8CA; --after-soft:#133031;
+    --ok:#74D19D; --warn:#F2B661; --bad:#FF8C82;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0D1218; --surface:#151C25; --surface-2:#1D2631; --ink:#E4E8EE; --muted:#9AA5B3; --line:#2B3542;
+  --mark:#E66D92; --graphite:#E4E8EE; --shadow:rgba(0,0,0,.45);
+  --night:#9CA9F2; --night-soft:#1E2646;
+  --focus:#E9B85F; --focus-soft:#2F2618;
+  --exam:#E66D92; --exam-soft:#3A1C28;
+  --prep:#89C79B; --prep-soft:#192D21;
+  --after:#72C8CA; --after-soft:#133031;
+  --ok:#74D19D; --warn:#F2B661; --bad:#FF8C82;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.7;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--font-display);line-height:1.35;text-wrap:balance;margin:0}
+h2{font-size:19px;font-weight:900}
+h3{font-size:16px;font-weight:700}
+p{margin:0}
+ul,ol{margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+[data-phase="prep"]{--ph:var(--prep);--ph-soft:var(--prep-soft)}
+[data-phase="night"]{--ph:var(--night);--ph-soft:var(--night-soft)}
+[data-phase="focus"]{--ph:var(--focus);--ph-soft:var(--focus-soft)}
+[data-phase="exam"]{--ph:var(--exam);--ph-soft:var(--exam-soft)}
+[data-phase="after"]{--ph:var(--after);--ph-soft:var(--after-soft)}
+
+/* header */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.top-in{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px 0}
+.count-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.count{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;min-width:0}
+.count-label{font-size:13px;color:var(--muted);font-weight:700}
+.count-num{font-family:var(--font-num);font-weight:700;font-size:44px;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.count-unit{font-size:15px;font-weight:700}
+.count-sub{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.sync{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap;margin-bottom:4px}
+.sync{appearance:none;background:none;cursor:pointer;font-family:inherit}
+.sync.on{color:var(--ok);border-color:var(--ok)}
+.sync.auth,.sync.error{color:var(--bad);border-color:var(--bad)}
+.sync.offline{color:var(--warn);border-color:var(--warn)}
+.cloud{display:grid;gap:8px;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);color:var(--ink);font-size:14px}
+.cloud h3{font-size:15px}
+.cloud .plain{font-size:13px}
+.cloud .btn{justify-self:auto}
+.cloud-state{font-size:12px;font-weight:700;color:var(--muted)}
+.cloud-msg{font-size:13px}
+.cloud-msg:empty{display:none}
+.tok{flex:1 1 14em;min-width:0;font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+.tabs{display:flex;gap:2px;margin-top:6px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:1 0 auto;appearance:none;border:0;background:none;font-size:14px;font-weight:700;color:var(--muted);padding:8px 8px 9px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--mark)}
+
+/* page */
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 40px}
+.view{display:grid;gap:22px}
+.block{display:grid;gap:10px;min-width:0}
+.hint{font-size:13px;color:var(--muted)}
+.fine{font-size:12px;color:var(--muted)}
+.num{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+a{color:var(--mark);text-underline-offset:3px}
+
+/* today */
+.daybar{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px}
+.nav-btn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font-size:24px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0 0 3px}
+.nav-btn:disabled{opacity:.35;cursor:default}
+.daytitle{text-align:center;min-width:0}
+.date{font-weight:900;font-size:25px}
+.badges{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:4px}
+.badge{font-size:12px;font-weight:700;padding:1px 8px;border-radius:4px;background:var(--ph-soft);color:var(--ph)}
+.badge.sub{background:transparent;border:1px solid var(--line);color:var(--muted)}
+.center{display:flex;justify-content:center}
+.link-btn{appearance:none;border:0;background:none;color:var(--mark);font-weight:700;font-size:13px;cursor:pointer;padding:4px 8px;text-decoration:underline;text-underline-offset:3px}
+.seg{display:flex;background:var(--surface-2);border-radius:9px;padding:3px;gap:3px}
+.seg button{flex:1 1 0;appearance:none;border:0;background:transparent;font-size:14px;font-weight:700;color:var(--muted);padding:8px 6px;border-radius:7px;cursor:pointer;white-space:nowrap;min-width:0}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px var(--shadow)}
+.seg.small button{font-size:13px;padding:7px 2px}
+.goal{font-size:16px;font-weight:700;line-height:1.6}
+.alerts{display:grid;gap:8px}
+.alerts:empty{display:none}
+.alert{display:grid;gap:2px;padding:10px 12px;border:1.5px solid var(--ph);border-radius:8px;background:var(--surface);font-size:14px}
+.alert b{color:var(--ph);font-size:13px}
+.prog{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted)}
+.prog:empty{display:none}
+.prog b{font-family:var(--font-num);font-size:20px;color:var(--ink)}
+.pbar{flex:1;height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--ph);transition:width .25s}
+.shift-note{font-size:12px;color:var(--muted);margin-bottom:-12px}
+.tt{list-style:none;padding:0;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:4.4em minmax(0,1fr) 46px;gap:10px;align-items:start;padding:9px 0;border-bottom:1px solid var(--line)}
+.row .t{font-family:var(--font-num);font-weight:600;font-size:16px;font-variant-numeric:tabular-nums;color:var(--muted);line-height:1.5;padding-top:1px}
+.row .t.jp{font-family:var(--font-body);font-size:12px;font-weight:700;padding-top:3px}
+.row .body{display:grid;gap:1px;min-width:0}
+.row .lbl{font-weight:700;overflow-wrap:anywhere}
+.row .det{font-size:13px;color:var(--muted);line-height:1.6;overflow-wrap:anywhere}
+.row.key .t{color:var(--ph)}
+.row.key .lbl{font-size:16px}
+.row.rest .lbl{font-weight:400;color:var(--muted)}
+.mk{position:relative;display:flex;align-items:center;justify-content:center;min-height:30px;cursor:pointer;margin-top:-3px}
+.mk input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.oval{width:32px;height:19px;border:1.5px solid var(--mark);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-num);font-size:12px;font-weight:600;color:var(--mark);transition:background-color .15s,border-color .15s}
+.mk input:checked + .oval{background:var(--graphite);border-color:var(--graphite);color:transparent}
+.mk input:focus-visible + .oval{outline:2px solid var(--mark);outline-offset:3px}
+.min{padding:12px 14px;background:var(--surface-2);border-radius:8px;font-size:14px}
+.min b{color:var(--mark)}
+.memo{display:grid;gap:6px}
+.memo label{font-size:13px;font-weight:700;color:var(--muted)}
+textarea,input[type="number"]{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px}
+textarea{width:100%;min-height:84px;padding:10px 12px;resize:vertical}
+
+/* weeks */
+.pstrip{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px}
+.pstrip i{display:block;background:var(--ph)}
+.phases{display:grid;gap:10px;margin:0}
+.phases > div{display:grid;gap:2px}
+.phases dt{font-size:13px;color:var(--muted);font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.phases dd{margin:0;font-size:14px}
+.chip{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:4px;background:var(--ph-soft);color:var(--ph)}
+.chip.solid{background:var(--ph);color:var(--surface)}
+.legend{display:flex;flex-wrap:wrap;gap:6px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dow{font-size:11px;text-align:center;color:var(--muted);font-weight:700}
+.cell{appearance:none;border:1.5px solid transparent;background:var(--ph-soft);border-radius:6px;padding:4px 4px 5px;min-height:60px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;cursor:pointer;text-align:left;min-width:0;position:relative}
+.cell .dn{font-family:var(--font-num);font-weight:700;font-size:15px;line-height:1;font-variant-numeric:tabular-nums}
+.cell .lb{font-size:10px;line-height:1.2;color:var(--ph);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.cell .bar{margin-top:auto;height:3px;width:100%;border-radius:2px;overflow:hidden;background:var(--line)}
+.cell .bar i{display:block;height:100%;background:var(--ph)}
+.cell.strong{background:var(--ph)}
+.cell.strong .dn,.cell.strong .lb{color:var(--surface)}
+.cell.strong .bar{background:rgba(255,255,255,.3)}
+.cell.strong .bar i{background:var(--surface)}
+.cell.today{border-color:var(--ink)}
+.cell .dot{position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:var(--mark)}
+.cell.strong .dot{background:var(--surface)}
+.list-dates{list-style:none;padding:0;display:grid;border-top:1px solid var(--line)}
+.list-dates li{display:grid;grid-template-columns:8.6em minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.list-dates li > span:first-child{font-weight:700;font-variant-numeric:tabular-nums}
+
+/* subjects */
+.rec-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.rec-field{display:grid;grid-template-columns:minmax(0,1fr) 3.6em auto;align-items:center;gap:6px;padding:6px 10px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.rec-field span{font-size:13px;font-weight:700;white-space:nowrap}
+.rec-field input{width:100%;font-family:var(--font-num);font-size:19px;font-weight:600;text-align:right;border:0;border-bottom:1.5px solid var(--line);border-radius:0;background:transparent;padding:1px 0;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+.rec-field input::-webkit-outer-spin-button,.rec-field input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.rec-field small{font-size:12px;color:var(--muted);font-family:var(--font-num)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+tr:last-child th,tr:last-child td{border-bottom:0}
+thead th{font-size:12px;color:var(--muted);font-weight:700;background:var(--surface-2)}
+thead th small{display:block;font-weight:400}
+tbody th{text-align:left;font-weight:700}
+tbody th small{font-weight:400;color:var(--muted)}
+td.num{font-size:16px}
+td.dim{color:var(--muted);text-align:left}
+td.good{color:var(--ok);font-weight:700}
+td.gap{color:var(--warn)}
+tr.sel th{color:var(--mark)}
+.wt td:last-child,.wt th:last-child{text-align:left;white-space:normal}
+.prio{list-style:none;padding:0;display:grid;gap:0;border-top:1px solid var(--line)}
+.prio > li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.tier{font-family:var(--font-num);font-weight:700;font-size:16px;width:30px;height:30px;display:grid;place-items:center;border-radius:6px;background:var(--ink);color:var(--surface)}
+.tier.s{background:var(--mark)}
+.prio h3{margin-bottom:4px}
+.prio dl{margin:0;display:grid;gap:4px;font-size:14px}
+.prio dl > div{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:8px}
+.prio dt{font-size:12px;font-weight:700;color:var(--muted);padding-top:2px}
+.prio dd{margin:0}
+
+/* video + life */
+.steps{list-style:none;padding:0;display:grid;gap:14px;counter-reset:st}
+.steps > li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;counter-increment:st}
+.steps > li::before{content:counter(st);font-family:var(--font-num);font-weight:700;font-size:16px;width:30px;height:30px;display:grid;place-items:center;border:1.5px solid var(--mark);color:var(--mark);border-radius:50%}
+.steps ul,.plain{padding-left:1.2em;display:grid;gap:4px;font-size:14px;margin-top:4px}
+.calc{display:grid;gap:10px;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.field{display:grid;grid-template-columns:minmax(0,1fr) 8.4em;align-items:center;gap:10px;font-size:14px}
+.field small{display:block;font-size:12px;color:var(--muted)}
+.field input{width:100%;font-family:var(--font-num);font-size:19px;font-weight:600;text-align:right;padding:5px 10px;font-variant-numeric:tabular-nums}
+.result{display:grid;gap:4px;padding-top:10px;border-top:1px solid var(--line)}
+.result .big{font-family:var(--font-num);font-size:32px;font-weight:700;line-height:1.1}
+.result .big small{font-family:var(--font-body);font-size:14px;font-weight:700;margin-left:4px}
+.result p{font-size:14px}
+.good-t{color:var(--ok)} .warn-t{color:var(--warn)} .bad-t{color:var(--bad)}
+.copy{white-space:pre-wrap;font-family:var(--font-body);font-size:14px;line-height:1.75;margin:0;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}
+.btn{appearance:none;border:1.5px solid var(--ink);background:var(--surface);border-radius:8px;padding:6px 14px;font-size:13px;font-weight:700;cursor:pointer;justify-self:start}
+.tel{font-family:var(--font-num);font-size:26px;font-weight:700;letter-spacing:.02em;user-select:all}
+.inline{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.foot{border-top:1px solid var(--line);padding-top:16px;display:grid;gap:8px;font-size:12px;color:var(--muted)}
+@media (min-width:640px){
+  .cell{min-height:70px}
+  .cell .lb{font-size:11px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="共テプラン">
+<meta name="theme-color" content="#FFFFFF">
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="count-row">
+      <div>
+        <div class="count"><span class="count-label" id="cLabel">共テまで</span><span class="count-num" id="cNum">54</span><span class="count-unit" id="cUnit">日</span></div>
+        <div class="count-sub">2027年1月16日(土)・17日(日)</div>
+      </div>
+      <button type="button" class="sync" id="sync" title="保存先">この端末だけ</button>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="画面の切り替え">
+      <button class="tab" role="tab" data-tab="today" aria-selected="true">今日</button>
+      <button class="tab" role="tab" data-tab="weeks" aria-selected="false">8週間</button>
+      <button class="tab" role="tab" data-tab="subjects" aria-selected="false">科目</button>
+      <button class="tab" role="tab" data-tab="video" aria-selected="false">動画</button>
+      <button class="tab" role="tab" data-tab="life" aria-selected="false">お金</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section class="view" id="v-today" data-phase="prep">
+  <div class="daybar">
+    <button type="button" class="nav-btn" id="prevDay" aria-label="前の日">‹</button>
+    <div class="daytitle"><h1 class="date" id="dDate">11月23日(月)</h1><div class="badges" id="dBadges"></div></div>
+    <button type="button" class="nav-btn" id="nextDay" aria-label="次の日">›</button>
+  </div>
+  <div class="center" id="backWrap" hidden><button type="button" class="link-btn" id="backToday">今日に戻る</button></div>
+  <div class="seg" id="dType" role="group" aria-label="この日の種類" hidden>
+    <button type="button" data-type="night" aria-pressed="true">夜勤</button>
+    <button type="button" data-type="ot" aria-pressed="false">夜勤＋残業</button>
+    <button type="button" data-type="off" aria-pressed="false">休み</button>
+  </div>
+  <p class="goal" id="dGoal"></p>
+  <div class="alerts" id="dAlerts"></div>
+  <div class="prog" id="dProg"></div>
+  <p class="shift-note" id="dShift" hidden>17:14の電車で行き、19:00〜6:00（残業の日は8:00まで）働く前提の時刻です。家を出る時刻は駅までの時間に合わせてください。残業になった日は上で「夜勤＋残業」に切り替えると、次の日の予定も短くなります。</p>
+  <ol class="tt" id="dRows"></ol>
+  <p class="min" id="dMin" hidden></p>
+  <div class="memo">
+    <label for="dMemo">この日のメモ</label>
+    <textarea id="dMemo" rows="3" placeholder="シフトの時間、予定の変更、できたこと・気づいたことなど"></textarea>
+  </div>
+</section>
+
+<section class="view" id="v-weeks" hidden>
+  <div class="block">
+    <h2>8週間の流れ</h2>
+    <div class="pstrip" id="pstrip" aria-hidden="true"></div>
+    <dl class="phases">
+      <div data-phase="prep"><dt><span class="chip">準備</span>11/23–24</dt><dd>動画のストック、昼に眠る準備、去年の点数の入力。</dd></div>
+      <div data-phase="night"><dt><span class="chip">夜勤期</span><span id="phNight"></span></dt><dd>夜勤は週6日（金曜の夜は休み）。夜勤の日は、起きてすぐ演習80分、行きの電車で一問一答、帰りの電車でリスニング。金曜の夜に本番形式1科目・弱点・動画をまとめてやる。追試験を大問ごとに使う。</dd></div>
+      <div data-phase="focus"><dt><span class="chip">集中期</span><span id="phFocus"></span></dt><dd>朝型に戻して、本番と同じ時刻に解く。通し演習を3回（12/29–30・1/2–3・1/9–10）。</dd></div>
+      <div data-phase="exam"><dt><span class="chip">本番</span>1/16(土)–17(日)</dt><dd>1日目：公共政経・国語・英語　2日目：理科・数学・情報</dd></div>
+    </dl>
+  </div>
+  <div class="block">
+    <h2>夜勤はいつまで？</h2>
+    <p class="hint">12/17までは確実。12/18〜26も入るかは未定なので、決まったらここを切り替えてください。切り替えると、朝型に戻す日と集中期の予定が自動で変わります。</p>
+    <div class="seg" id="nightEnd" role="group" aria-label="夜勤の最終日">
+      <button type="button" data-end="2026-12-17" aria-pressed="false">12/17(木)まで</button>
+      <button type="button" data-end="2026-12-26" aria-pressed="true">12/26(土)まで</button>
+    </div>
+  </div>
+  <div class="block">
+    <h2>カレンダー</h2>
+    <p class="hint">日付を押すとその日の予定が開きます。金曜の夜は最初から「休み」にしてあります。ほかに休む日や残業になった日は、その日の画面で切り替えてください。下の線はチェックの進み具合、点はメモありの印です。</p>
+    <div class="legend">
+      <span class="chip" data-phase="prep">準備</span>
+      <span class="chip" data-phase="night">夜勤期</span>
+      <span class="chip" data-phase="focus">集中期</span>
+      <span class="chip solid" data-phase="focus">通し演習</span>
+      <span class="chip solid" data-phase="exam">本番</span>
+    </div>
+    <div class="cal" id="cal"></div>
+  </div>
+  <div class="block">
+    <h2>共テのあと</h2>
+    <ul class="list-dates">
+      <li><span>1/18(月)</span><span>自己採点 → 予備校のリサーチで判定を見る → 出願先を決める</span></li>
+      <li><span>1/25(月)〜2/3(水)</span><span>国公立の出願（京大はネット出願・予定）</span></li>
+      <li><span>2/25(木)・26(金)</span><span>京大 前期（医学部 人間健康科学科）</span></li>
+      <li><span>3/10(水)</span><span>京大 合格発表</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="view" id="v-subjects" hidden>
+  <div class="block">
+    <h2>点数の記録と京大換算</h2>
+    <p class="hint">素点を入れると、京大 人間健康科学科の配点（共テ275点）に換算します。まず「去年」に科目別の点を入れてください。</p>
+    <div class="seg small" id="recSeg" role="group" aria-label="記録の種類">
+      <button type="button" data-rec="last" aria-pressed="true">去年</button>
+      <button type="button" data-rec="goal" aria-pressed="false">目標</button>
+      <button type="button" data-rec="s1" aria-pressed="false">通し①</button>
+      <button type="button" data-rec="s2" aria-pressed="false">通し②</button>
+      <button type="button" data-rec="s3" aria-pressed="false">通し③</button>
+      <button type="button" data-rec="real" aria-pressed="false">本番</button>
+    </div>
+    <div class="rec-grid" id="recGrid"></div>
+    <div class="tbl"><table id="recSum"></table></div>
+    <p class="fine">ボーダーの目安：河合塾77%、駿台・ベネッセ78%（B判定）。「77%まで」は京大換算で約212点との差です。</p>
+  </div>
+
+  <div class="block">
+    <h2>1点の重み（京大の配点）</h2>
+    <div class="tbl">
+      <table class="wt">
+        <thead><tr><th style="text-align:left">科目</th><th>素点</th><th>京大</th><th>1点あたり</th></tr></thead>
+        <tbody>
+          <tr><th>公共，政治・経済</th><td class="num">100</td><td class="num">50</td><td>×0.5　国語・数学の2倍</td></tr>
+          <tr><th>英語リーディング</th><td class="num">100</td><td class="num">37.5</td><td>×0.375</td></tr>
+          <tr><th>国語</th><td class="num">200</td><td class="num">50</td><td>×0.25</td></tr>
+          <tr><th>数学ⅠA＋ⅡBC</th><td class="num">200</td><td class="num">50</td><td>×0.25</td></tr>
+          <tr><th>理科2科目</th><td class="num">200</td><td class="num">50</td><td>×0.25</td></tr>
+          <tr><th>情報Ⅰ</th><td class="num">100</td><td class="num">25</td><td>×0.25</td></tr>
+          <tr><th>英語リスニング</th><td class="num">100</td><td class="num">12.5</td><td>×0.125　リーディングの3分の1</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="fine">どの大学に出すにしても合計点は大事です。そのうえで京大の配点では、公共政経と英語リーディングの1点が特に効きます。</p>
+  </div>
+
+  <div class="block">
+    <h2>優先順位</h2>
+    <ol class="prio">
+      <li><span class="tier s">S</span><div><h3>公共，政治・経済</h3><dl>
+        <div><dt>なぜ</dt><dd>京大の配点では1点が国語・数学の2倍（100点→50点）。暗記で伸びる。</dd></div>
+        <div><dt>夜勤期</dt><dd>一問一答アプリの「今日の分」を毎日（約60分。主に行き帰りの電車で）。★★★は12/10、★★は1/7までに1周。週1回、追試験の大問を解く。</dd></div>
+        <div><dt>アプリ</dt><dd><a href="https://unyan478-ux.github.io/kokyo-seikei/" target="_blank" rel="noopener">公共・政経 一問一答</a>（復習の予定と進み具合を自動で管理）</dd></div>
+        <div><dt>集中期</dt><dd>通し演習で間違えた単元を、一問一答と教科書・資料集で確認。</dd></div>
+        <div><dt>注意</dt><dd>AIで作った問題には誤りが混ざることがある。答えに迷ったら、教科書・資料集と本物の過去問を信じる。</dd></div>
+      </dl></div></li>
+      <li><span class="tier s">S</span><div><h3>古文・漢文（国語200点のうち90点）</h3><dl>
+        <div><dt>なぜ</dt><dd>覚える量が決まっていて、短い期間で一番伸びやすい。</dd></div>
+        <div><dt>夜勤期</dt><dd>土曜の演習で追試験の大問。単語と句法は帰りの電車と休憩で。</dd></div>
+        <div><dt>漢文</dt><dd>句法（再読文字・否定・疑問と反語・使役・受身・比較・限定・抑揚・仮定）を2週間で一周。</dd></div>
+        <div><dt>古文</dt><dd>古文単語、助動詞の意味と接続、敬語。</dd></div>
+        <div><dt>現代文</dt><dd>伸びるのに時間がかかるので、過去問で時間配分を決めるだけにする。</dd></div>
+      </dl></div></li>
+      <li><span class="tier">A</span><div><h3>英語リーディング</h3><dl>
+        <div><dt>なぜ</dt><dd>京大の配点では1点×0.375（リスニングの3倍）。</dd></div>
+        <div><dt>夜勤期</dt><dd>日曜と水曜の演習で、大問2〜3個を時間を計って解く。英単語は休憩と帰りの電車で。</dd></div>
+        <div><dt>集中期</dt><dd>通し演習で「どの大問に何分」を決めて、80分で最後まで解き切る。</dd></div>
+      </dl></div></li>
+      <li><span class="tier">A</span><div><h3>理科2科目</h3><dl>
+        <div><dt>夜勤期</dt><dd>月曜の演習（理科①と②を週ごとに交互）＋金曜の夜の弱点。追試験の大問で知識問題を中心に。計算問題は解き方の型を確認。</dd></div>
+        <div><dt>集中期</dt><dd>2日目型の日に、本番と同じ9:30〜11:40で解く。</dd></div>
+      </dl></div></li>
+      <li><span class="tier">A</span><div><h3>情報Ⅰ</h3><dl>
+        <div><dt>なぜ</dt><dd>出る分野が決まっていて、形式に慣れると点が上がりやすい。</dd></div>
+        <div><dt>中身</dt><dd>共通テスト用プログラム表記の読み方、データの分析、ネットワークとセキュリティ、2進数と情報量。</dd></div>
+        <div><dt>夜勤期</dt><dd>木曜の演習で過去問の大問（4回分ある）。大学入試センターの試作問題も使える。</dd></div>
+      </dl></div></li>
+      <li><span class="tier">B</span><div><h3>数学ⅠA・ⅡBC</h3><dl>
+        <div><dt>なぜ</dt><dd>二次（京大は数学200点）でも使うので、毎週続ける。</dd></div>
+        <div><dt>夜勤期</dt><dd>火曜の演習（ⅠAとⅡBCを週ごとに交互）＋金曜の夜の弱点で、大問2個ずつ。70分で全部解けなくても、取る大問を決めて確実に取る。</dd></div>
+        <div><dt>ⅡBC</dt><dd>第4問〜第7問から3問を選ぶ（数列・統計的な推測・ベクトル・平面上の曲線と複素数平面）。どの3つにするか今決めて、それだけ練習する。</dd></div>
+      </dl></div></li>
+      <li><span class="tier">B</span><div><h3>英語リスニング</h3><dl>
+        <div><dt>なぜ</dt><dd>京大の配点では1点×0.125と軽い。ただ、他の大学ではリーディングと同じ配点のことも多い。</dd></div>
+        <div><dt>毎日</dt><dd>15分。過去問を解く → スクリプトを見て聞き直す → 次の日から通勤中に聞き流す。Eichanの動画もスキマ時間に続けてよい。</dd></div>
+      </dl></div></li>
+    </ol>
+  </div>
+
+  <div class="block">
+    <h2>過去問の使い道</h2>
+    <p class="hint">「共テ過去問」フォルダに、大学入試センター公式の過去問を入れてあります（問題・正解・リスニング音声・スクリプト）。</p>
+    <ul class="list-dates">
+      <li><span>2026年_追試験<br>2025年_追試験</span><span>夜勤期に大問ごとに使う</span></li>
+      <li><span>2025年_本試験</span><span>通し演習①（12/29・30）</span></li>
+      <li><span>2026年_本試験</span><span>通し演習②（1/2・3）。去年受けた回なので、去年の点からどれだけ伸びたか比べられる</span></li>
+      <li><span>予想問題パック</span><span>通し演習③（1/9・10）。書店で1冊。本番のちょうど1週間前、同じ曜日・同じ時刻で解く</span></li>
+      <li><span>足りなくなったら</span><span>大学入試センターのサイトの2024年（旧課程）と試作問題、東進の過去問データベース（無料登録）</span></li>
+    </ul>
+    <p class="fine">ファイルは「01_国語_問題.pdf」「01_国語_正解.pdf」のように科目ごとに並んでいます。リスニングは「04_英語リスニング_音声.mp3」とスクリプトつき。</p>
+  </div>
+
+  <div class="block">
+    <h2>京大について</h2>
+    <ul class="plain">
+      <li>配点は共テ275点＋二次750点（英語200・数学200・理科200・国語150）。合計の約73%が二次。</li>
+      <li>二段階選抜あり。2026年度の前期は志願者244人・合格者78人（志願倍率3.1倍）。</li>
+      <li>共テのボーダー目安は河合塾77%、駿台・ベネッセ78%（B判定）。</li>
+      <li>出願は1/25〜2/3（予定）、二次は2/25・26、発表は3/10。</li>
+      <li>出願先は1/18の自己採点とリサーチを見てから決める。それまでは共テの点を上げることだけ考える。</li>
+    </ul>
+    <p class="fine">出典：ベネッセ・パスナビ掲載の2027年度入試情報（2026年11月時点）。最終的には京大の募集要項で確認してください。</p>
+  </div>
+</section>
+
+<section class="view" id="v-video" hidden>
+  <div class="block">
+    <h2>毎日2本を、毎日15分で回す</h2>
+    <p>動画は「まとめて作って、予約で出す」。毎日の作業はコメント返しと確認だけにして、勉強の時間を守ります。</p>
+  </div>
+  <ol class="steps">
+    <li><div><h3>週1回まとめて作る（休みの日・2時間半まで）</h3><ul>
+      <li>ネタ出し → 撮影 → 編集 → 書き出しを、工程ごとにまとめて進める。1本ずつ仕上げるより速い。</li>
+      <li>長さ・テロップの位置と字体・BGM・最初の1秒の入り方を「型」にして、毎回使い回す。</li>
+    </ul></div></li>
+    <li><div><h3>予約投稿で毎日出す</h3><ul>
+      <li>YouTube：YouTube Studio（PC）で公開日時を予約する。</li>
+      <li>TikTok：PCのTikTok Studioから予約投稿する（何日先まで予約できるかは画面で確認）。</li>
+      <li>投稿時刻を毎日同じにすると（例：12時と19時）、予約の入れ忘れに気づきやすい。</li>
+    </ul></div></li>
+    <li><div><h3>毎日やるのは15分だけ</h3><ul>
+      <li>コメント返しと、翌日の予約が入っているかの確認。</li>
+      <li>再生数などの数字を見るのは1日1回。</li>
+    </ul></div></li>
+  </ol>
+  <div class="calc">
+    <h3>動画にかかる時間</h3>
+    <label class="field" for="vMin"><span>1本を作る時間<small>ネタ出しから予約まで（分）</small></span><input id="vMin" type="number" inputmode="numeric" min="1" max="600" placeholder="30"></label>
+    <label class="field" for="vPer"><span>1日の本数</span><input id="vPer" type="number" inputmode="numeric" min="1" max="10" placeholder="2"></label>
+    <div class="result" id="vOut"></div>
+  </div>
+  <div class="block">
+    <h3>ストックの目安</h3>
+    <ul class="plain">
+      <li>夜勤期：いつも3日分以上のストックを持っておく。</li>
+      <li>集中期（12/27〜）：入る前に1/17までの分をできるだけ作り置きする。足りなければ1日1本に減らす。</li>
+      <li>ネタに困ったら：チャンネルの方向性に合えば、受験生の日常（あと何日・今日の点数）は勉強中に10秒撮るだけで素材になる。</li>
+    </ul>
+  </div>
+  <div class="block">
+    <h3>やらないこと</h3>
+    <ul class="plain">
+      <li>勉強のブロックを削ってまで本数を守らない（足りない日は1本でよい）。</li>
+      <li>Instagramの復旧は共テのあとに回す。</li>
+      <li>個人的なトラブルは動画にしない。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="view" id="v-life" hidden>
+  <div class="block">
+    <h2>お金の計算</h2>
+    <p class="hint">12月後半の夜勤を減らせるかを判断するための計算です。入力した数字はこの端末と、同期をつないでいればあなたの非公開の置き場（GitHub）にだけ保存されます。ページ本体には入りません。</p>
+    <div class="calc">
+      <label class="field" for="mSave"><span>今の貯金<small>円</small></span><input id="mSave" data-m="save" type="number" inputmode="numeric" min="0" placeholder="0"></label>
+      <label class="field" for="mInc"><span>12/26までのバイト代<small>手取りの見込み・円</small></span><input id="mInc" data-m="inc" type="number" inputmode="numeric" min="0" placeholder="0"></label>
+      <label class="field" for="mLive"><span>1〜3月の生活費<small>1か月あたり・家賃込み・円</small></span><input id="mLive" data-m="live" type="number" inputmode="numeric" min="0" placeholder="0"></label>
+      <label class="field" for="mExam"><span>受験にかかるお金<small>検定料・交通・宿泊など。国公立の二次の検定料は17,000円</small></span><input id="mExam" data-m="exam" type="number" inputmode="numeric" min="0" placeholder="0"></label>
+      <label class="field" for="mShift"><span>夜勤1回の手取り<small>円</small></span><input id="mShift" data-m="shift" type="number" inputmode="numeric" min="0" placeholder="0"></label>
+      <div class="result" id="mOut"></div>
+    </div>
+    <p class="fine">合格したら、3月に入学手続きのお金（国立大学の入学料は標準で282,000円）も必要になります。入学料・授業料の免除や奨学金には条件があるので、出願前に志望校のページで確認しておくと安心です。</p>
+  </div>
+</section>
+
+<footer class="foot">
+  <section class="cloud" id="cloud">
+    <h3>パソコンとスマホの同期</h3>
+    <p class="cloud-state" id="cloudState"></p>
+    <div id="cloudBody"></div>
+    <p class="cloud-msg" id="cloudMsg" role="status"></p>
+  </section>
+  <p>このページはオフラインでも開けます。チェック・メモ・点数はまずこの端末に保存し、同期をつないでいれば、ネットにつながったときに自動でほかの端末とそろえます（同じ所を両方で変えたときは、あとで変えた方が残ります）。</p>
+  <p>夜勤期は、朝11時までは前の日の予定を表示します。</p>
+  <p>出典：共テの日程は大学入試センター・文部科学省の令和9年度実施要項。各科目の時刻は2026年度と同じと想定しています（受験票で確認）。京大の配点・日程・倍率・ボーダーはベネッセとパスナビの2027年度入試情報。</p>
+</footer>
+</main>
+
+<script>
+(function(){
+'use strict';
+var $ = function(s){ return document.querySelector(s); };
+var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+/* ---------- dates ---------- */
+function pad(n){ return (n < 10 ? '0' : '') + n; }
+function ymd(dt){ return dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate()); }
+function parse(s){ var a = s.split('-'); return new Date(+a[0], +a[1] - 1, +a[2]); }
+function addDays(s, n){ var d = parse(s); d.setDate(d.getDate() + n); return ymd(d); }
+function diffDays(a, b){ return Math.round((parse(b) - parse(a)) / 86400000); }
+var WD = ['日','月','火','水','木','金','土'];
+function wd(s){ return parse(s).getDay(); }
+function jp(s){ var d = parse(s); return (d.getMonth() + 1) + '月' + d.getDate() + '日(' + WD[d.getDay()] + ')'; }
+var START = '2026-11-23', NIGHT_START = '2026-11-25', NIGHT_SURE = '2026-12-17', NIGHT_MAYBE = '2026-12-26',
+    FOCUS_END = '2027-01-15', EXAM1 = '2027-01-16', EXAM2 = '2027-01-17', LAST = '2027-03-10';
+/* the night shifts surely run to 12/17 and maybe to 12/26; the person picks which on the 8週間 tab (until then: 12/26) */
+function nightEnd(){ return state.cfg.nightEnd === NIGHT_SURE ? NIGHT_SURE : NIGHT_MAYBE; }
+function focusStart(){ return addDays(nightEnd(), 1); }
+function inNight(d){ return d >= NIGHT_START && d <= nightEnd(); }
+function phaseOf(d){
+  if (d < NIGHT_START) return 'prep';
+  if (d <= nightEnd()) return 'night';
+  if (d <= FOCUS_END) return 'focus';
+  if (d <= EXAM2) return 'exam';
+  return 'after';
+}
+var PHASE_NAME = { prep:'準備', night:'夜勤期', focus:'集中期', exam:'本番', after:'共テ後' };
+function planToday(){
+  var n = new Date(), d = ymd(n), prev = addDays(d, -1), h = n.getHours();
+  if (h < 4 || (h < 11 && inNight(prev))) d = prev;
+  return d;
+}
+function clampDate(d){ return d < START ? START : (d > LAST ? LAST : d); }
+
+/* ---------- state ----------
+   Everything the person enters lives in `state`. Each value also has a time stamp in `TS`
+   (key = path joined by "/"), so two devices edited offline can be merged value by value: the newer edit wins. */
+var LS_KEY = 'kyote8w:v2', LS_OLD = 'kyote8w:v1';
+var SELFTEST = location.hash === '#selftest';
+function blank(){ return { dayType:{}, checks:{}, notes:{}, rec:{}, money:{}, video:{}, cfg:{} }; }
+var SECTIONS = ['dayType','checks','notes','rec','money','video','cfg'];
+function isObj(x){ return x !== null && typeof x === 'object' && !Array.isArray(x); }
+function merge(a, b){
+  var out = {}, k;
+  if (isObj(a)) for (k in a) out[k] = a[k];
+  if (isObj(b)) for (k in b) out[k] = isObj(b[k]) ? merge(isObj(out[k]) ? out[k] : {}, b[k]) : b[k];
+  return out;
+}
+function normalize(o){
+  var b = blank();
+  if (!isObj(o)) return b;
+  SECTIONS.forEach(function(k){ if (isObj(o[k])) b[k] = merge({}, o[k]); });
+  return b;
+}
+/* every leaf of an object as [path, value] */
+function leaves(o, pre, out){
+  out = out || [];
+  for (var k in o){
+    var p = pre ? pre + '/' + k : k;
+    if (isObj(o[k])) leaves(o[k], p, out); else out.push([p, o[k]]);
+  }
+  return out;
+}
+function getAt(o, path){
+  var a = path.split('/'), x = o;
+  for (var i = 0; i < a.length; i++){ if (!isObj(x)) return undefined; x = x[a[i]]; }
+  return x;
+}
+function setAt(o, path, v){
+  var a = path.split('/'), x = o;
+  for (var i = 0; i < a.length - 1; i++){ if (!isObj(x[a[i]])) x[a[i]] = {}; x = x[a[i]]; }
+  x[a[a.length - 1]] = v;
+}
+var lastStamp = 0;
+function stamp(){ var t = Date.now(); lastStamp = t > lastStamp ? t : lastStamp + 1; return lastStamp; }
+
+var state = blank(), TS = {};
+function loadLocal(){
+  if (SELFTEST) return;
+  try {
+    var raw = localStorage.getItem(LS_KEY);
+    if (raw){ var j = JSON.parse(raw); state = normalize(j.state); TS = isObj(j.ts) ? j.ts : {}; return; }
+    var old = localStorage.getItem(LS_OLD);   // the claude.ai version kept the same shape without time stamps
+    if (old){ state = normalize(JSON.parse(old)); var t = stamp(); leaves(state).forEach(function(l){ TS[l[0]] = t; }); saveLocal(); }
+  } catch (e) {}
+}
+function saveLocal(){ if (SELFTEST) return; try { localStorage.setItem(LS_KEY, JSON.stringify({ state:state, ts:TS })); } catch (e) {} }
+function commit(patch){
+  leaves(patch).forEach(function(l){ TS[l[0]] = stamp(); });
+  state = merge(state, patch);
+  saveLocal();
+  Cloud.touch();
+}
+function hasContent(){ return leaves(state).length > 0; }
+function planDoc(){ return { app:'kyote-plan', v:1, savedAt:Date.now(), state:state, ts:TS }; }
+/* fold another copy in. changed: ours took something from it. behind: it lacks something ours has */
+function mergeDoc(doc){
+  var rs = normalize(doc && doc.state), rt = isObj(doc && doc.ts) ? doc.ts : {}, changed = false, behind = false, p;
+  for (p in rt){
+    var t = +rt[p] || 0;
+    if (t > (TS[p] || 0)){
+      var v = getAt(rs, p);
+      setAt(state, p, v === undefined ? null : v); TS[p] = t; changed = true;
+      if (t > lastStamp) lastStamp = t;
+    }
+  }
+  for (p in TS) if ((TS[p] || 0) > (+rt[p] || 0)) behind = true;
+  return { changed:changed, behind:behind };
+}
+
+/* ---------- sync through the private GitHub repository the 一問一答 app already uses (no Claude needed) ---------- */
+var DATA_REPO = 'unyan478-ux/kokyo-seikei-data', DATA_PATH = 'plan.json';
+var K_CLOUD = 'kyote.cloud.v1', K_KPS_CLOUD = 'kps.cloud.v1', K_DIRTY = 'kyote.dirty.v1', K_KPS_IGNORE = 'kyote.ignoreKps.v1';
+var TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new?name=kokyo-seikei-sync&description='
+  + encodeURIComponent('公共・政経 一問一答と共テプランの同期用') + '&target_name=unyan478-ux&expires_in=180&contents=write';
+function lsGet(k){ try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+function lsSet(k, v){ if (SELFTEST) return; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function lsDel(k){ if (SELFTEST) return; try { localStorage.removeItem(k); } catch (e) {} }
+function b64enc(str){
+  var b = new TextEncoder().encode(str), s = '';
+  for (var i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function b64dec(b64){
+  var s = atob(String(b64).replace(/\s/g, '')), b = new Uint8Array(s.length);
+  for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+  return new TextDecoder().decode(b);
+}
+function syncErr(kind, msg){ var e = new Error(msg); e.kind = kind; return e; }
+function hhmm(ms){ var d = new Date(ms); return d.getHours() + ':' + pad(d.getMinutes()); }
+function validToken(t){ return typeof t === 'string' && /^[A-Za-z0-9_]{20,}$/.test(t); }
+
+var Cloud = {
+  cfg:null, from:'', state:'off', sha:null, timer:0, poll:0, busy:false, again:false, lastOk:0, lastTry:0, detail:'', listening:false,
+  get dirty(){ return !!lsGet(K_DIRTY); },
+  setDirty: function(v){ if (v) lsSet(K_DIRTY, 1); else lsDel(K_DIRTY); },
+  /* own setting first; otherwise the key the 一問一答 app saved in this browser (same site, so it can be read here) */
+  readCfg: function(){
+    var c = lsGet(K_CLOUD);
+    if (c && validToken(c.token)){ this.from = 'own'; return { token:c.token, repo:c.repo || DATA_REPO }; }
+    var k = lsGet(K_KPS_CLOUD);
+    if (k && validToken(k.token) && !lsGet(K_KPS_IGNORE)){ this.from = 'kps'; return { token:k.token, repo:k.repo || DATA_REPO }; }
+    this.from = ''; return null;
+  },
+  init: function(){
+    if (SELFTEST){ this.set('off'); return; }
+    this.cfg = this.readCfg();
+    this.set(this.cfg ? 'idle' : 'off');
+    renderCloud();
+    this.listen();
+    if (this.cfg) this.sync();
+  },
+  listen: function(){
+    if (this.listening) return;
+    this.listening = true;
+    var self = this;
+    window.addEventListener('online', function(){ self.sync(); });
+    document.addEventListener('visibilitychange', function(){
+      if (document.visibilityState === 'hidden'){ if (self.cfg && self.dirty) self.sync(); }
+      else if (self.cfg && Date.now() - self.lastTry > 30000) self.sync();
+    });
+    window.addEventListener('pagehide', function(){ if (self.cfg && self.dirty) self.sync(); });
+    // pick up edits from the other device while this one stays open
+    this.poll = setInterval(function(){ if (self.cfg && document.visibilityState === 'visible' && Date.now() - self.lastTry > 170000) self.sync(); }, 60000);
+  },
+  label: function(){
+    return ({ off:'この端末だけに保存', idle:'同期の準備中', syncing:'同期中…', ok:'同期済み ' + (this.lastOk ? hhmm(this.lastOk) : ''),
+      offline:'オフライン（あとで自動で同期）', auth:'同期できません：鍵を確認', error:'同期できませんでした（自動でやり直します）' })[this.state] || '';
+  },
+  set: function(s, detail){
+    this.state = s; if (detail !== undefined) this.detail = detail;
+    renderSync();
+    var m = $('#cloudMsg');
+    if (m && (s === 'auth' || s === 'error')){ m.textContent = this.detail; m.classList.add('bad-t'); }
+    else if (m && s === 'ok' && m.classList.contains('bad-t')){ m.textContent = ''; m.classList.remove('bad-t'); }
+  },
+  api: async function(method, body){
+    var c = this.cfg, r;
+    try {
+      r = await fetch('https://api.github.com/repos/' + c.repo + '/contents/' + DATA_PATH, {
+        method:method, cache:'no-store',
+        headers:Object.assign({ Authorization:'Bearer ' + c.token, Accept:'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28' },
+          body ? { 'Content-Type':'application/json' } : {}),
+        body:body ? JSON.stringify(body) : undefined
+      });
+    } catch (e) { throw syncErr('offline', 'ネットにつながっていません'); }
+    if (r.status === 401) throw syncErr('auth', '鍵が正しくないか、期限が切れています。新しい鍵を作って、つなぎ直してください。');
+    if (r.status === 403 && method === 'PUT') throw syncErr('auth', '鍵に書き込みの権限がありません。鍵を作るときに Contents を「Read and write」にしてください。');
+    if (r.status === 403) throw syncErr('error', 'GitHub が一時的に使えません（' + r.status + '）');
+    if (r.status === 404 && method === 'PUT') throw syncErr('auth', 'この鍵では記録の置き場（kokyo-seikei-data）に書き込めません。鍵を作るときに Repository access で kokyo-seikei-data を選んでください。');
+    return r;
+  },
+  pull: async function(){
+    var r = await this.api('GET');
+    if (r.status === 404){ this.sha = null; return null; }
+    if (!r.ok) throw syncErr('error', 'GitHub から読めませんでした（' + r.status + '）');
+    var j = await r.json();
+    this.sha = j.sha;
+    try { return JSON.parse(b64dec(j.content)); } catch (e) { return null; }
+  },
+  push: async function(){
+    var body = { message:'plan sync ' + new Date().toISOString(), content:b64enc(JSON.stringify(planDoc())) };
+    if (this.sha) body.sha = this.sha;
+    var r = await this.api('PUT', body);
+    if (r.status === 409 || r.status === 422) throw syncErr('conflict', 'conflict');
+    if (!r.ok) throw syncErr('error', 'GitHub に書き込めませんでした（' + r.status + '）');
+    var j = await r.json();
+    this.sha = j.content && j.content.sha;
+  },
+  /* read the cloud copy, fold it in, and send ours back if the cloud copy lacks anything (retries when the other device wrote in between) */
+  sync: async function(){
+    if (!this.cfg || SELFTEST) return;
+    if (this.busy){ this.again = true; return; }
+    clearTimeout(this.timer); this.timer = 0;
+    this.busy = true; this.lastTry = Date.now(); this.set('syncing');
+    try {
+      for (var i = 0; ; i++){
+        var remote = await this.pull();
+        var res = remote && remote.app === 'kyote-plan' ? mergeDoc(remote) : { changed:false, behind:hasContent() };
+        if (res.changed){ saveLocal(); requestRender(); }
+        if (res.behind){
+          try { await this.push(); } catch (e) { if (e.kind === 'conflict' && i < 4) continue; throw e; }
+        }
+        break;
+      }
+      this.setDirty(false); this.lastOk = Date.now(); this.set('ok');
+    } catch (e) {
+      var k = e.kind === 'offline' || e.kind === 'auth' ? e.kind : 'error';
+      this.set(k, e.message);
+      if (k !== 'auth') this.schedule(k === 'offline' ? 60000 : 30000);
+    } finally {
+      this.busy = false;
+      if (this.again){ this.again = false; this.schedule(2000); }
+    }
+  },
+  schedule: function(ms){ var self = this; if (!this.cfg || SELFTEST || this.timer) return; this.timer = setTimeout(function(){ self.timer = 0; self.sync(); }, ms); },
+  /* after an edit: send within ~15 seconds; closing or hiding the page sends right away */
+  touch: function(){ if (SELFTEST) return; this.setDirty(true); this.schedule(15000); },
+  connect: async function(token, repo){
+    if (!validToken(token)) throw syncErr('auth', '鍵の形がちがいます。github_pat_ で始まる文字を、前後の空白なしで貼りつけてください。');
+    var prev = this.cfg, prevFrom = this.from;
+    this.cfg = { token:token, repo:repo || DATA_REPO };
+    try { await this.pull(); } catch (e) { this.cfg = prev; this.from = prevFrom; throw e; }
+    this.listen();
+    await this.sync();
+    if (this.state === 'auth'){ var msg = this.detail; this.cfg = prev; this.from = prevFrom; this.set(prev ? 'idle' : 'off'); throw syncErr('auth', msg); }
+    lsSet(K_CLOUD, this.cfg); this.from = 'own';
+  },
+  disconnect: function(){ this.cfg = null; this.from = ''; lsDel(K_CLOUD); lsSet(K_KPS_IGNORE, 1); clearTimeout(this.timer); this.timer = 0; this.set('off'); }
+};
+
+function renderSync(){
+  var el = $('#sync'); if (!el) return;
+  el.className = 'sync ' + Cloud.state + (Cloud.state === 'ok' ? ' on' : '');
+  el.textContent = Cloud.state === 'ok' ? '同期済み' : (Cloud.state === 'syncing' ? '同期中…' : (Cloud.state === 'off' ? 'この端末だけ' : (Cloud.state === 'offline' ? 'オフライン' : (Cloud.state === 'idle' ? '同期の準備中' : '同期エラー'))));
+  el.title = Cloud.label();
+  var s = $('#cloudState'); if (s) s.textContent = Cloud.label();
+}
+function cloudMsg(text, bad){ var m = $('#cloudMsg'); if (m){ m.textContent = text; m.classList.toggle('bad-t', !!bad); } }
+function renderCloud(){
+  var box = $('#cloudBody'); if (!box) return;
+  if (!Cloud.cfg){
+    box.innerHTML = '<p>パソコンとスマホで同じ内容にするには、一問一答アプリと同じ「鍵」を1回だけ設定します。一問一答アプリでつないだことがあるブラウザなら、自動でつながります。</p>'
+      + '<ol class="plain">'
+      + '<li><a href="' + TOKEN_URL + '" target="_blank" rel="noopener">GitHub の鍵を作るページ</a>を開く（GitHub にログインした状態で）。一問一答アプリ用に作った鍵がもうあれば、それをそのまま使えます</li>'
+      + '<li>「Repository access」で <b>Only select repositories</b> → <b>kokyo-seikei-data</b> を選ぶ</li>'
+      + '<li>「Permissions」の <b>Contents</b> を <b>Read and write</b> にする</li>'
+      + '<li><b>Generate token</b> を押し、<b>github_pat_</b> で始まる文字をコピーして下に貼りつける</li></ol>'
+      + '<div class="inline"><input id="cloudToken" class="tok" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="GitHub の鍵"><button type="button" class="btn" data-act="connect">つなぐ</button></div>'
+      + '<p class="hint">一問一答アプリの「連携ファイル」や、このページで作った連携ファイルを読み込んでもつながります。</p>'
+      + '<div class="inline"><button type="button" class="btn" data-act="import">ファイルを読み込む</button><button type="button" class="btn" data-act="export">バックアップを書き出す</button></div>';
+  } else {
+    box.innerHTML = '<p>ネットにつながっているあいだ、チェック・メモ・点数はほかの端末と自動でそろいます。オフラインで変えた分も、次につながったときに送られます。'
+      + (Cloud.from === 'kps' ? '（一問一答アプリの鍵を使っています）' : '') + '</p>'
+      + '<div class="inline"><button type="button" class="btn" data-act="syncnow">今すぐ同期</button><button type="button" class="btn" data-act="setup">別の端末用の連携ファイルを作る</button><button type="button" class="btn" data-act="export">バックアップを書き出す</button><button type="button" class="btn" data-act="import">ファイルを読み込む</button><button type="button" class="btn" data-act="off">この端末の同期をやめる</button></div>'
+      + '<p class="hint">連携ファイルには鍵が入っています。人に渡さず、読み込んだら消してください。</p>';
+  }
+  renderSync();
+}
+var isIOS = function(){ return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); };
+async function saveFile(name, text){
+  var blob = new Blob([text], { type:'application/json' });
+  if (isIOS() && navigator.canShare && typeof File === 'function'){
+    try { var f = new File([blob], name, { type:'application/json' }); if (navigator.canShare({ files:[f] })){ await navigator.share({ files:[f] }); return 'shared'; } }
+    catch (e) { if (e && e.name === 'AbortError') return 'cancel'; }
+  }
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  return 'downloaded';
+}
+async function readFileDoc(file){
+  var txt = await file.text(), d = null;
+  try { d = JSON.parse(txt); } catch (e) {}
+  var cloud = d && (d.app === 'kps' || d.app === 'kyote-plan') && d.cloud && validToken(d.cloud.token) ? d.cloud : null;
+  var plan = d && d.app === 'kyote-plan' && isObj(d.state) ? d : null;
+  if (!cloud && !plan){ cloudMsg('このページのファイルではないようです（' + file.name + '）。', true); return; }
+  var msg = '';
+  if (plan){ var res = mergeDoc(plan); saveLocal(); if (res.behind || res.changed) Cloud.touch(); renderView(); msg += '記録を読み込みました。'; }
+  if (cloud){
+    cloudMsg(msg + 'つないでいます…');
+    try { lsDel(K_KPS_IGNORE); await Cloud.connect(cloud.token, cloud.repo); renderCloud(); msg += '同期をつなぎました。'; }
+    catch (e) { cloudMsg(msg + e.message, true); return; }
+  }
+  cloudMsg(msg);
+}
+var filePick = document.createElement('input');
+filePick.type = 'file'; filePick.accept = '.json,application/json'; filePick.hidden = true;
+filePick.addEventListener('change', function(){ var f = filePick.files && filePick.files[0]; filePick.value = ''; if (f) readFileDoc(f); });
+document.addEventListener('click', function(e){
+  var b = e.target.closest && e.target.closest('#cloud [data-act]'); if (!b) return;
+  var act = b.getAttribute('data-act');
+  if (act === 'connect'){
+    var inp = $('#cloudToken'), tok = inp ? inp.value.trim() : '';
+    if (!tok){ cloudMsg('鍵を貼りつけてから押してください。', true); return; }
+    b.disabled = true; cloudMsg('確かめています…');
+    lsDel(K_KPS_IGNORE);
+    Cloud.connect(tok).then(function(){ renderCloud(); cloudMsg('つなぎました。これからは自動でそろいます。'); }, function(err){ b.disabled = false; cloudMsg(err.message, true); });
+  } else if (act === 'syncnow') Cloud.sync();
+  else if (act === 'setup'){
+    saveFile('共テプラン_連携ファイル.json', JSON.stringify({ app:'kyote-plan', v:1, cloud:Cloud.cfg })).then(function(how){
+      if (how !== 'cancel') cloudMsg('連携ファイルを作りました。もう片方の端末でこのページを開き、「ファイルを読み込む」で読み込んでください。');
+    });
+  } else if (act === 'export'){
+    var name = '共テプラン_記録_' + ymd(new Date()).replace(/-/g, '') + '.json';
+    saveFile(name, JSON.stringify(planDoc())).then(function(how){ if (how !== 'cancel') cloudMsg('書き出しました（' + name + '）。'); });
+  } else if (act === 'import'){ if (!filePick.isConnected) document.body.appendChild(filePick); filePick.click(); }
+  else if (act === 'off'){ Cloud.disconnect(); renderCloud(); cloudMsg('この端末の同期をやめました。入力した内容はこの端末に残っています。'); }
+});
+document.addEventListener('click', function(e){ if (e.target.closest && e.target.closest('#sync')){ var c = $('#cloud'); if (c) c.scrollIntoView({ behavior:'smooth', block:'start' }); } });
+
+/* ---------- plan content ---------- */
+/* Night shift (from 2026-11-25): six nights a week, Friday night off. Train 17:14, work 19:00–6:00
+   (2 hours of overtime before; 2 more after on some days, until 8:00). Sleep in the morning, wake about 15:00. */
+var DAY_TYPES = { night:'夜勤', ot:'夜勤＋残業', off:'休み' };
+function typeOf(d){
+  var t = state.dayType[d];
+  if (t === 'night' || t === 'ot' || t === 'off') return t;
+  return wd(d) === 5 ? 'off' : 'night';
+}
+/* weeks start on Saturday (the first night after the Friday off); 0 or 1, for things done every other week */
+function weekAlt(d){ return Math.floor(diffDays('2026-11-21', d) / 7) % 2; }
+function coreOf(d){
+  var w = wd(d), a = weekAlt(d);
+  return ({
+    6:{ full:'古文・漢文：追試験の大問1つ＋句法・単語の確認', short:'漢文句法か古文単語' },
+    0:{ full:'英語リーディング：大問2〜3個', short:'英語リーディング：大問1つ' },
+    1:{ full:(a ? '理科②' : '理科①') + '：追試験の大問＋知識の確認', short:(a ? '理科②' : '理科①') + 'の知識問題だけ' },
+    2:{ full:(a ? '数学ⅡBC' : '数学ⅠA') + '：大問2個', short:'数学：前に間違えた大問1つの解き直し' },
+    3:{ full:'英語リーディング：大問2〜3個', short:'英語リーディング：大問1つ' },
+    4:{ full:'情報Ⅰ：過去問の大問1〜2個', short:'情報Ⅰ：大問1つ' },
+    5:{ full:'数学（ⅠAとⅡBCの苦手な方）：大問2個', short:'数学：大問1つ' }
+  })[w];
+}
+var MEMO2 = { 6:'英単語', 0:'古文単語・漢文句法', 1:'理科の暗記', 2:'英単語', 3:'古文単語・漢文句法', 4:'理科の暗記', 5:'英単語' };
+function weakOf(d){
+  var a = weekAlt(d);
+  return (a ? '数学ⅠA' : '数学ⅡBC') + '：大問2個（今週の火曜にやらなかった方）＋' + (a ? '理科①' : '理科②') + 'の知識問題（今週の月曜にやらなかった方）';
+}
+var OFF_ROT = ['英語リーディング 80分','数学ⅠA 70分','公共，政治・経済 60分','国語 90分','数学ⅡBC 70分','理科2科目 120分','情報Ⅰ 60分','英語リスニング 30分＋リーディング大問2つ'];
+
+function nightPlan(d){
+  var w = wd(d), c = coreOf(d), prev = addDays(d, -1);
+  var late = inNight(prev) && typeOf(prev) === 'ot', ot = typeOf(d) === 'ot';
+  return { goal: ot ? '夜勤（残業あり）の日：起きてすぐ演習、行き帰りの電車で暗記' : '夜勤の日：起きてすぐ演習、行き帰りの電車で暗記', shift:true, rows:[
+    { t: late ? '16:00' : '15:00', l:'起床・食事', x: late ? '昨夜は残業で帰りが遅かったので、今日は睡眠を優先して演習を短くする' : '起きたらカーテンを開けて光を浴びる', rest:true },
+    late
+      ? { t:'16:15', l:'① 演習 30分', x:c.short, id:'core', key:true }
+      : { t:'15:20', l:'① 演習 80分', x:c.full + ' → 丸つけ → 解き直し', id:'core', key:true },
+    { t:'16:45', l:'出発の準備', x:'スマホの充電・イヤホン・単語帳', rest:true },
+    { t:'17:14', l:'行きの電車', x:'公共政経の一問一答「今日の分」。終わらなければ帰りの電車で続ける', id:'memo', key:true },
+    { t:'19:00', l:'仕事（時間外 2時間）', rest:true },
+    { t:'21:00', l:'夜勤（〜6:00）', x:'休憩に余裕があれば' + MEMO2[w] + 'を10分', id:'brk' },
+    { t: ot ? '8:00' : '6:00', l: ot ? '残業のあと帰りの電車' : '帰りの電車', x:'リスニング15分（解いた過去問の音声）→ ' + MEMO2[w] + '。サングラスや帽子で朝日をさえぎると眠りやすい', id:'listen', key:true },
+    { t: ot ? '10:00' : '8:00', l: ot ? '睡眠 6時間' : '睡眠 7時間', x:'遮光カーテンか、耳栓とアイマスク。スマホは手の届かない所へ', rest:true }
+  ], min:'疲れた日は <b>行きの電車の一問一答</b> と <b>帰りのリスニング</b> だけでよい。ゼロの日を作らない。' };
+}
+function offIndex(d){
+  var n = 0;
+  for (var x = NIGHT_START; x <= d; x = addDays(x, 1)) if (typeOf(x) === 'off') n++;
+  return Math.max(0, n - 1);
+}
+function offPlan(d){
+  var fri = wd(d) === 5;
+  return { goal:'休みの夜：本番形式で1科目＋弱点＋その週の動画づくり', rows:[
+    { t:'15:00', l:'起床・食事', x:'寝る時刻は夜勤の日と同じ（朝8時ごろ）にすると、' + (fri ? '土曜' : '次') + 'の夜勤が楽', rest:true },
+    { t:'15:30', l:'本番形式 1科目', x:OFF_ROT[offIndex(d) % OFF_ROT.length] + '。時間を計って1科目まるごと', id:'full', key:true },
+    { t:'続けて', l:'丸つけ・解き直し 45分', x:'間違えた理由を1行で書く（知識不足／時間不足／ケアレス）', id:'review', key:true },
+    { t:'18:30', l:'買い出し・家事・食事', rest:true },
+    { t:'19:30', l:'動画まとめ作業 2時間半まで', x:'1週間分を撮影 → 編集 → 予約まで', id:'vbatch' },
+    { t:'22:00', l:'弱点 2時間', x:weakOf(d), id:'weak', key:true },
+    { t:'0:00', l:'夜食・休憩', rest:true },
+    { t:'0:30', l:'暗記・復習 1時間半', x:'公共政経の一問一答＋古文単語・漢文句法', id:'memo', key:true },
+    { t:'2:00', l:'ここからは自由', x:'疲れていれば休む。余力があれば、今週の演習の解き直し', rest:true },
+    { t:'8:00', l:'寝る', rest:true }
+  ], min:'<b>本番形式1科目</b> だけはやる。休みの日に休むのも大事なので、残りは体調で決めてよい。' };
+}
+var FOCUS_NOTE = '演習の中身：通し演習で間違えた大問の解き直し → 追試験の残り → 問題集の順。';
+function planA(extra){
+  return merge({ goal:'1日目型の日：公共政経・国語・英語を本番と同じ時刻に', rows:[
+    { t:'6:30', l:'起床・朝日を浴びる', x:'本番の時刻に頭が働くようにする', rest:true },
+    { t:'7:00', l:'朝食・暗記', x:'公共政経の一問一答（重要度3・2）', id:'am' },
+    { t:'10:40', l:'公共，政治・経済 60分', x:'本番と同じ時刻', id:'civ', key:true },
+    { t:'11:40', l:'昼食・休憩', x:'本番の日に食べるものを試しておく', rest:true },
+    { t:'13:00', l:'国語 90分', x:'解く順番（古文・漢文を先にする等）を決めて練習', id:'jp', key:true },
+    { t:'14:30', l:'休憩・すぐ丸つけ', rest:true },
+    { t:'15:20', l:'英語リーディング 80分', id:'er', key:true },
+    { t:'17:30', l:'英語リスニング 30分', id:'el', key:true },
+    { t:'18:00', l:'夕食・休憩・動画15分', rest:true },
+    { t:'19:30', l:'解き直し・間違いノート', x:'答えを見ずにもう一度解く', id:'rv', key:true },
+    { t:'23:00', l:'寝る', id:'sleep' }
+  ], alerts:[{ h:'中身', t:FOCUS_NOTE }] }, extra || {});
+}
+function planB(extra){
+  return merge({ goal:'2日目型の日：理科・数学・情報を本番と同じ時刻に', rows:[
+    { t:'6:30', l:'起床・朝日を浴びる', rest:true },
+    { t:'7:00', l:'朝食・暗記', x:'理科の知識・公共政経', id:'am' },
+    { t:'9:30', l:'理科2科目 120分', x:'本番と同じ時刻', id:'sci', key:true },
+    { t:'11:40', l:'昼食・休憩', rest:true },
+    { t:'13:00', l:'数学ⅠA 70分', id:'m1', key:true },
+    { t:'14:10', l:'休憩・丸つけ', rest:true },
+    { t:'15:00', l:'数学ⅡBC 70分', id:'m2', key:true },
+    { t:'17:00', l:'情報Ⅰ 60分', id:'inf', key:true },
+    { t:'18:00', l:'夕食・休憩・動画15分', rest:true },
+    { t:'19:30', l:'解き直し・間違いノート', id:'rv', key:true },
+    { t:'23:00', l:'寝る', id:'sleep' }
+  ], alerts:[{ h:'中身', t:FOCUS_NOTE }] }, extra || {});
+}
+var TIME_NOTE = { h:'時刻', t:'2026年度と同じ時間割と想定。受験票で確認。' };
+function sim1(no, set){
+  return { goal:'通し演習' + no + '・1日目：' + set + 'を本番の時間割で', alerts:[TIME_NOTE], rows:[
+    { t:'6:30', l:'起床', rest:true },
+    { t:'9:30', l:'軽く暗記', x:'公共政経は1科目選択なので10:40開始', rest:true },
+    { t:'10:40', l:'公共，政治・経済 60分', id:'civ', key:true },
+    { t:'13:00', l:'国語 90分', id:'jp', key:true },
+    { t:'15:20', l:'英語リーディング 80分', id:'er', key:true },
+    { t:'17:30', l:'英語リスニング 30分', id:'el', key:true },
+    { t:'夜', l:'採点して「科目」タブに記録', x:'解き直しは次の日以降でよい', id:'score' }
+  ], min:'時間は本番と同じに。途中で答えを見ない。' };
+}
+function sim2(no, set){
+  return { goal:'通し演習' + no + '・2日目：' + set + 'を本番の時間割で', alerts:[TIME_NOTE], rows:[
+    { t:'6:30', l:'起床', rest:true },
+    { t:'9:30', l:'理科2科目 120分', id:'sci', key:true },
+    { t:'13:00', l:'数学ⅠA 70分', id:'m1', key:true },
+    { t:'15:00', l:'数学ⅡBC 70分', id:'m2', key:true },
+    { t:'17:00', l:'情報Ⅰ 60分', id:'inf', key:true },
+    { t:'夜', l:'採点して「科目」タブに記録', id:'score' }
+  ], min:'時間は本番と同じに。途中で答えを見ない。' };
+}
+function reviewPlan(goal, eveningOff){
+  return { goal:goal, rows:[
+    { t:'午前', l:'解き直し', x:'間違えた問題を、答えを見ずにもう一度', id:'r1', key:true },
+    { t:'午後', l:'原因ごとに対策', x:'知識不足 → 暗記に回す／時間不足 → 大問ごとの時間を決め直す／ケアレス → 見直しの手順を決める', id:'r2', key:true },
+    eveningOff ? { t:'夕方', l:'ここから休んでよい', rest:true } : { t:'夕方', l:'暗記 1時間', x:'公共政経・古文単語・漢文句法', id:'r3', key:true },
+    { t:'23:00', l:'寝る', id:'sleep' }
+  ] };
+}
+var SETS = { 1:'2025年 本試験', 2:'2026年 本試験（去年受けた回）', 3:'予想問題パック' };
+var FOCUS = {
+  '2026-12-28': function(){ return planA({ alerts:[{ h:'朝型2日目', t:'眠くても昼寝は20分まで。夜は23時に寝る。' }, { h:'中身', t:FOCUS_NOTE }] }); },
+  '2026-12-29': function(){ return sim1('①', SETS[1]); },
+  '2026-12-30': function(){ return sim2('①', SETS[1]); },
+  '2026-12-31': function(){ return reviewPlan('大晦日：午前に通し演習①の解き直し。夕方からは休んでよい', true); },
+  '2027-01-01': function(){ return { goal:'元日：午前だけ暗記して、午後は休む', rows:[
+    { t:'午前', l:'暗記 2時間', x:'公共政経・古文単語・漢文句法・英単語', id:'n1', key:true },
+    { t:'午後', l:'休み', rest:true },
+    { t:'23:00', l:'寝る', x:'休みの日も寝る時刻は変えない', id:'sleep' } ] }; },
+  '2027-01-02': function(){ return sim1('②', SETS[2]); },
+  '2027-01-03': function(){ return sim2('②', SETS[2]); },
+  '2027-01-04': function(){ return planA(); },
+  '2027-01-05': function(){ return planB(); },
+  '2027-01-06': function(){ return planA(); },
+  '2027-01-07': function(){ return planB(); },
+  '2027-01-08': function(){ return { goal:'総まとめ：間違いノートを全部見直して、弱点を2つつぶす', rows:[
+    { t:'午前', l:'間違いノートの見直し', id:'g1', key:true },
+    { t:'午後', l:'弱点科目の演習（2科目）', x:'通し演習①②で点が低かった科目', id:'g2', key:true },
+    { t:'夜', l:'暗記 1時間', id:'g3', key:true },
+    { t:'23:00', l:'寝る', id:'sleep' } ] }; },
+  '2027-01-09': function(){ return sim1('③', SETS[3]); },
+  '2027-01-10': function(){ return sim2('③', SETS[3]); },
+  '2027-01-11': function(){ return reviewPlan('復習の日：通し演習③の間違いを全部つぶす', false); },
+  '2027-01-12': function(){ return planA({ alerts:[{ h:'仕上げ', t:'新しい問題より、間違いノートと通し演習の解き直しを優先する。' }] }); },
+  '2027-01-13': function(){ return planB({ alerts:[{ h:'仕上げ', t:'新しい問題より、間違いノートと通し演習の解き直しを優先する。' }] }); },
+  '2027-01-14': function(){ return { goal:'総点検：覚えたものを最後に全部確認する', rows:[
+    { t:'午前', l:'間違いノートを全部見直す', id:'f1', key:true },
+    { t:'午後', l:'公共政経 重要度3の総点検', id:'f2', key:true },
+    { t:'夕方', l:'英単語・古文単語・漢文句法の最終確認', id:'f3', key:true },
+    { t:'23:00', l:'寝る', id:'sleep' } ], min:'新しい問題には手を広げない。' }; },
+  '2027-01-15': function(){ return { goal:'前日：軽めに確認して、早く寝る', rows:[
+    { t:'午前', l:'軽めの演習', x:'解いたことのある問題で感覚を戻す', id:'e1' },
+    { t:'午後', l:'持ち物をそろえる', x:'受験票（と案内にある持ち物）・HBの鉛筆数本・消しゴム・時計・昼食・上着', id:'e2', key:true },
+    { t:'午後', l:'会場までの道と出発時刻を確認', id:'e3', key:true },
+    { t:'22:30', l:'寝る', id:'sleep' } ] }; },
+  '2027-01-16': function(){ return { goal:'本番1日目', alerts:[TIME_NOTE], rows:[
+    { t:'6:30', l:'いつも通り起きる', id:'x1' },
+    { t:'10:40', l:'公共，政治・経済', x:'1科目選択なので10:40開始', key:true },
+    { t:'13:00', l:'国語', key:true },
+    { t:'15:20', l:'英語リーディング', key:true },
+    { t:'17:30', l:'英語リスニング', x:'解答時間は30分', key:true },
+    { t:'夜', l:'答え合わせはしない', x:'自己採点は2日目が終わってから。今日は早く寝る', rest:true } ] }; },
+  '2027-01-17': function(){ return { goal:'本番2日目', alerts:[TIME_NOTE], rows:[
+    { t:'9:30', l:'理科（2科目）', key:true },
+    { t:'13:00', l:'数学ⅠA', key:true },
+    { t:'15:00', l:'数学ⅡBC', key:true },
+    { t:'17:00', l:'情報Ⅰ', key:true },
+    { t:'夜', l:'おつかれさま', x:'自己採点は明日の朝でもよい', rest:true } ] }; }
+};
+var SPECIAL = {
+  '2026-11-23': { replace:true, goal:'夜勤が始まる前に、回す仕組みを作る日', rows:[
+    { t:'10分', l:'去年の共テの科目別の点を入れる', x:'「科目」タブの「去年」に入力すると、京大の配点での点数が出る', id:'p1', key:true },
+    { t:'確認', l:'「共テ過去問」フォルダを見る', x:'2025年・2026年の本試験と追試験（問題・正解・リスニング音声・スクリプト）', id:'p2' },
+    { t:'2〜3h', l:'動画を3〜4本作って予約投稿', x:'夜勤の最初の数日は動画作業をしなくて済むようにする', id:'p3', key:true },
+    { t:'準備', l:'昼に眠るための道具', x:'遮光カーテンかアイマスク、耳栓（100円ショップでよい）', id:'p4' },
+    { t:'確認', l:'受験票の受け取り方を確かめる', x:'出願サイトのマイページで、受験票がいつ・どう届くかを見ておく', id:'p5' },
+    { t:'30分', l:'公共政経 一問一答', x:'重要度3を1単元', id:'p6', key:true }
+  ] },
+  '2026-11-24': { replace:true, goal:'単発バイトの日：スキマで暗記して、夜はいつも通り寝る', rows:[
+    { t:'行き帰り', l:'公共政経 一問一答', x:'重要度3', id:'a1', key:true },
+    { t:'帰宅後', l:'リスニング1回分 30分', x:'2026年 追試験の音声。解いたらスクリプトを見て聞き直す', id:'a2', key:true },
+    { t:'夜', l:'いつも通りの時間に寝る', x:'明日の夕方に90分仮眠してから、初めての夜勤へ', id:'a4' }
+  ] },
+  '2026-11-25': { replace:true, goal:'初めての夜勤の日：夕方に仮眠してから出勤', alerts:[{ h:'初日', t:'今日は昼間ずっと起きているので、夕方に長めの仮眠をとってから出勤する。' }], rows:[
+    { t:'午前', l:'① 演習 90分', x:'英語リーディング：大問2〜3個（2026年 追試験）', id:'core', key:true },
+    { t:'午後', l:'② 暗記 75分', x:'公共政経 45分＋漢文句法 30分', id:'memo', key:true },
+    { t:'17:00', l:'仮眠 90分', rest:true },
+    { t:'21:00', l:'出勤', x:'通勤中は英単語', id:'vocab' },
+    { t:'22:00', l:'夜勤', rest:true },
+    { t:'6:00', l:'帰り道', x:'リスニング15分。帰ったら7時間寝る', id:'listen' }
+  ], min:'① 演習 ができれば十分。' },
+  '2026-12-14': { alerts:[{ h:'受験票', t:'受験票が届いているか（またはマイページで見られるか）を確認する。問題があれば大学入試センターに問い合わせる。' }],
+    extra:[{ t:'今日', l:'受験票の確認', id:'ticket', key:true }] },
+  '2027-01-18': { replace:true, goal:'自己採点の日：出願先を決める材料をそろえる', rows:[
+    { t:'午前', l:'自己採点', x:'「科目」タブの「本番」に入力すると京大換算が出る', id:'z1', key:true },
+    { t:'午後', l:'予備校のリサーチで判定を見る', id:'z2', key:true },
+    { t:'夜', l:'出願先の候補を2〜3つ書き出す', x:'二次の科目・配点・難しさも並べて比べる', id:'z3', key:true }
+  ] }
+};
+function lastNightAlert(){ return { alerts:[{ h:'最後の夜勤（予定）', t:'明けたら朝型に戻す。次の日の予定を見ておく。' }] }; }
+function switchDay(){ return { replace:true, goal:'夜勤明け：今日中に朝型に戻す', rows:[
+    { t:'帰宅後', l:'寝るのは3時間まで', x:'11時ごろには起きる', id:'s1', key:true },
+    { t:'昼', l:'外に出て日光を浴びる', x:'散歩や買い出しでよい', id:'s2' },
+    { t:'午後', l:'間違いノートを作る', x:'夜勤期に間違えた問題をまとめる。新しい問題は解かなくてよい', id:'s3', key:true },
+    { t:'夕方', l:'公共政経 一問一答 1時間', id:'s4', key:true },
+    { t:'22:00', l:'寝る', x:'明日から6:30起き', id:'s5', key:true }
+  ] }; }
+function specialFor(d){
+  if (d === nightEnd()) return SPECIAL[d] ? merge(SPECIAL[d], { alerts:lastNightAlert().alerts.concat(SPECIAL[d].alerts || []) }) : lastNightAlert();
+  if (d === focusStart()) return switchDay();
+  return SPECIAL[d];
+}
+/* focus days before the fixed schedule (12/28〜) starts: alternate the 1日目型 and 2日目型 days */
+function earlyFocus(d){ return d > focusStart() && d < '2026-12-28' ? (diffDays(focusStart(), d) % 2 ? 'A' : 'B') : ''; }
+function isA(d){ return !!A_DAYS[d] || earlyFocus(d) === 'A'; }
+function isB(d){ return !!B_DAYS[d] || earlyFocus(d) === 'B'; }
+function calLabel(d){
+  if (d === nightEnd()) return '夜勤終';
+  if (d === focusStart()) return '切替';
+  return CAL_LABEL[d];
+}
+var CAL_LABEL = { '2026-11-23':'準備', '2026-11-24':'単発', '2026-11-25':'夜勤開始', 
+  '2026-12-14':'受験票', '2026-12-29':'通し①', '2026-12-30':'通し①', '2026-12-31':'復習',
+  '2027-01-01':'元日', '2027-01-02':'通し②', '2027-01-03':'通し②', '2027-01-08':'総まとめ', '2027-01-09':'通し③', '2027-01-10':'通し③',
+  '2027-01-11':'復習', '2027-01-14':'総点検', '2027-01-15':'前日', '2027-01-16':'本番', '2027-01-17':'本番' };
+var SIM_DAYS = { '2026-12-29':1, '2026-12-30':1, '2027-01-02':1, '2027-01-03':1, '2027-01-09':1, '2027-01-10':1 };
+var A_DAYS = { '2026-12-28':1, '2027-01-04':1, '2027-01-06':1, '2027-01-12':1 };
+var B_DAYS = { '2027-01-05':1, '2027-01-07':1, '2027-01-13':1 };
+
+function afterPlan(){
+  return { goal:'共テ後：出願先の二次対策', rows:[
+    { t:'1/25〜', l:'国公立の出願（2/3まで）', rest:true },
+    { t:'毎日', l:'出願先の二次の過去問', x:'科目と配点に合わせて時間を配分する', id:'h1', key:true },
+    { t:'毎日', l:'共テで間違えた分野の基礎を固め直す', id:'h2' },
+    { t:'2/25', l:'京大 前期（出願した場合）', rest:true }
+  ] };
+}
+function planFor(d){
+  var ph = phaseOf(d), sp = specialFor(d), p;
+  if (sp && sp.replace) return sp;
+  if (ph === 'night') p = typeOf(d) === 'off' ? offPlan(d) : nightPlan(d);
+  else if (FOCUS[d]) p = FOCUS[d]();
+  else if (earlyFocus(d)) p = earlyFocus(d) === 'A' ? planA() : planB();
+  else if (ph === 'after') p = afterPlan();
+  else p = { goal:'', rows:[] };
+  if (sp){
+    p = merge(p, {});
+    if (sp.alerts) p.alerts = sp.alerts.concat(p.alerts || []);
+    if (sp.extra) p.rows = sp.extra.concat(p.rows);
+  }
+  return p;
+}
+function progressOf(d, p){
+  var ck = state.checks[d] || {}, done = 0, total = 0;
+  (p.rows || []).forEach(function(r){ if (r.id){ total++; if (ck[r.id] === true) done++; } });
+  return { done:done, total:total };
+}
+
+/* ---------- views ---------- */
+var view = 'today', cur = clampDate(planToday());
+
+function renderHeader(){
+  var t = ymd(new Date()), n = diffDays(t, EXAM1), lab = '共テまで', num = String(n), unit = '日';
+  if (n <= 0){
+    if (t === EXAM1){ lab = '今日は'; num = '本番'; unit = '1日目'; }
+    else if (t === EXAM2){ lab = '今日は'; num = '本番'; unit = '2日目'; }
+    else { lab = '共テ'; num = '終了'; unit = ''; }
+  }
+  $('#cLabel').textContent = lab; $('#cNum').textContent = num; $('#cUnit').textContent = unit;
+}
+
+function renderToday(){
+  var d = cur, ph = phaseOf(d), p = planFor(d), sec = $('#v-today');
+  sec.setAttribute('data-phase', ph);
+  $('#dDate').textContent = jp(d);
+  var b = ['<span class="badge">' + PHASE_NAME[ph] + '</span>'];
+  if (ph === 'night') b.push('<span class="badge sub">' + (diffDays(NIGHT_START, d) + 1) + ' / ' + (diffDays(NIGHT_START, nightEnd()) + 1) + '日目</span>');
+  if (ph === 'focus') b.push('<span class="badge sub">' + (diffDays(focusStart(), d) + 1) + ' / ' + (diffDays(focusStart(), FOCUS_END) + 1) + '日目</span>');
+  if (isA(d)) b.push('<span class="badge sub">1日目型</span>');
+  if (isB(d)) b.push('<span class="badge sub">2日目型</span>');
+  $('#dBadges').innerHTML = b.join('');
+  $('#prevDay').disabled = d <= START;
+  $('#nextDay').disabled = d >= LAST;
+  $('#backWrap').hidden = (d === clampDate(planToday()));
+  var sp = specialFor(d), showType = ph === 'night' && !(sp && sp.replace);
+  $('#dType').hidden = !showType;
+  if (showType){
+    var ty = typeOf(d);
+    $$('#dType button').forEach(function(btn){ btn.setAttribute('aria-pressed', String(btn.getAttribute('data-type') === ty)); });
+  }
+  $('#dGoal').textContent = p.goal || '';
+  $('#dAlerts').innerHTML = (p.alerts || []).map(function(a){ return '<div class="alert"><b>' + esc(a.h) + '</b><span>' + esc(a.t) + '</span></div>'; }).join('');
+  var ck = state.checks[d] || {}, i = 0;
+  $('#dRows').innerHTML = (p.rows || []).map(function(r){
+    var tc = /^[0-9]/.test(r.t || '') && !/[^0-9:]/.test(r.t) ? 't' : 't jp';
+    var box = r.id
+      ? '<label class="mk"><input type="checkbox" data-id="' + esc(r.id) + '"' + (ck[r.id] === true ? ' checked' : '') + ' aria-label="' + esc(r.l) + '"><span class="oval">' + (++i) + '</span></label>'
+      : '<span></span>';
+    return '<li class="row' + (r.key ? ' key' : '') + (r.rest ? ' rest' : '') + '"><span class="' + tc + '">' + esc(r.t || '') + '</span>'
+      + '<span class="body"><span class="lbl">' + esc(r.l) + '</span>' + (r.x ? '<span class="det">' + esc(r.x) + '</span>' : '') + '</span>' + box + '</li>';
+  }).join('');
+  $('#dShift').hidden = !p.shift;
+  $('#dMin').hidden = !p.min;
+  $('#dMin').innerHTML = p.min ? '<b>最低ライン</b>　' + p.min : '';
+  renderProgress();
+  var memo = $('#dMemo');
+  if (document.activeElement !== memo) memo.value = state.notes[d] || '';
+}
+function renderProgress(){
+  var pr = progressOf(cur, planFor(cur));
+  $('#dProg').innerHTML = pr.total
+    ? '<span>マーク <b>' + pr.done + '</b> / ' + pr.total + '</span><span class="pbar"><i style="width:' + Math.round(pr.done / pr.total * 100) + '%"></i></span>'
+    : '';
+}
+
+function renderPhases(){
+  var nE = nightEnd(), fS = focusStart(), nN = diffDays(NIGHT_START, nE) + 1, nF = diffDays(fS, FOCUS_END) + 1;
+  var md = function(x){ var t = parse(x); return (t.getMonth() + 1) + '/' + t.getDate(); };
+  $('#pstrip').innerHTML = '<i data-phase="prep" style="flex:2"></i><i data-phase="night" style="flex:' + nN + '"></i><i data-phase="focus" style="flex:' + nF + '"></i><i data-phase="exam" style="flex:2"></i>';
+  $('#phNight').textContent = '11/25–' + md(nE) + '・' + nN + '日';
+  $('#phFocus').textContent = md(fS) + '–1/15・' + nF + '日';
+  $$('#nightEnd button').forEach(function(btn){ btn.setAttribute('aria-pressed', String(btn.getAttribute('data-end') === nE)); });
+}
+function renderWeeks(){
+  renderPhases();
+  var html = ['月','火','水','木','金','土','日'].map(function(w){ return '<div class="dow">' + w + '</div>'; }).join('');
+  var today = planToday();
+  for (var i = 0; i < 56; i++){
+    var d = addDays(START, i), ph = phaseOf(d), p = planFor(d), pr = progressOf(d, p), dt = parse(d);
+    var dn = (i === 0 || dt.getDate() === 1) ? (dt.getMonth() + 1) + '/' + dt.getDate() : String(dt.getDate());
+    var lb = calLabel(d) || (ph === 'night' ? ({ night:'夜勤', ot:'残業', off:'休み' })[typeOf(d)] : (isA(d) ? '国英社' : (isB(d) ? '理数情' : '')));
+    var strong = ph === 'exam' || SIM_DAYS[d];
+    var showBar = pr.total && d <= today;
+    html += '<button type="button" class="cell' + (strong ? ' strong' : '') + (d === today ? ' today' : '') + '" data-phase="' + ph + '" data-d="' + d + '"'
+      + ' aria-label="' + jp(d) + ' ' + lb + (pr.total ? '、' + pr.done + '/' + pr.total + 'チェック' : '') + '">'
+      + '<span class="dn">' + dn + '</span><span class="lb">' + lb + '</span>'
+      + (showBar ? '<span class="bar"><i style="width:' + Math.round(pr.done / pr.total * 100) + '%"></i></span>' : '')
+      + (state.notes[d] ? '<span class="dot" aria-hidden="true"></span>' : '') + '</button>';
+  }
+  $('#cal').innerHTML = html;
+}
+
+var REC_FIELDS = [
+  { k:'kokugo', name:'国語', max:200, w:0.25 }, { k:'m1a', name:'数学ⅠA', max:100, w:0.25 }, { k:'m2bc', name:'数学ⅡBC', max:100, w:0.25 },
+  { k:'sci1', name:'理科①', max:100, w:0.25 }, { k:'sci2', name:'理科②', max:100, w:0.25 }, { k:'er', name:'英語R', max:100, w:0.375 },
+  { k:'el', name:'英語L', max:100, w:0.125 }, { k:'civ', name:'公共政経', max:100, w:0.5 }, { k:'info', name:'情報Ⅰ', max:100, w:0.25 }
+];
+var RECS = [{ k:'last', name:'去年' }, { k:'goal', name:'目標' }, { k:'s1', name:'通し①' }, { k:'s2', name:'通し②' }, { k:'s3', name:'通し③' }, { k:'real', name:'本番' }];
+var BORDER = 275 * 0.77;
+var recSel = 'last';
+try { var rs = localStorage.getItem('kyote8w:rec'); if (rs && RECS.some(function(r){ return r.k === rs; })) recSel = rs; } catch (e) {}
+function f1(x){ return (Math.round(x * 10) / 10).toFixed(1); }
+function calc(r){
+  var raw = 0, kd = 0, n = 0;
+  REC_FIELDS.forEach(function(f){ var v = r ? r[f.k] : null; if (typeof v === 'number' && isFinite(v)){ raw += v; kd += v * f.w; n++; } });
+  return { raw:raw, kd:kd, n:n };
+}
+function renderRecInputs(){
+  var r = state.rec[recSel] || {};
+  $('#recGrid').innerHTML = REC_FIELDS.map(function(f){
+    var v = (typeof r[f.k] === 'number') ? r[f.k] : '';
+    return '<label class="rec-field" for="rec-' + f.k + '"><span>' + f.name + '</span><input id="rec-' + f.k + '" data-k="' + f.k + '" type="number" inputmode="numeric" min="0" max="' + f.max + '" step="1" placeholder="—" value="' + v + '"><small>/' + f.max + '</small></label>';
+  }).join('');
+  $$('#recSeg button').forEach(function(btn){ btn.setAttribute('aria-pressed', String(btn.getAttribute('data-rec') === recSel)); });
+  renderRecSummary();
+}
+function renderRecSummary(){
+  var rows = RECS.map(function(R){
+    var c = calc(state.rec[R.k]), sel = R.k === recSel ? ' class="sel"' : '';
+    if (!c.n) return '<tr' + sel + '><th scope="row">' + R.name + '</th><td colspan="4" class="dim">未入力</td></tr>';
+    var full = c.n === REC_FIELDS.length, gap = BORDER - c.kd;
+    return '<tr' + sel + '><th scope="row">' + R.name + (full ? '' : ' <small>' + c.n + '/9科目</small>') + '</th>'
+      + '<td class="num">' + c.raw + '</td><td class="num">' + f1(c.kd) + '</td>'
+      + '<td class="num">' + (full ? f1(c.kd / 275 * 100) + '%' : '—') + '</td>'
+      + '<td class="num ' + (full ? (gap <= 0 ? 'good' : 'gap') : '') + '">' + (full ? (gap <= 0 ? '到達' : 'あと' + f1(gap)) : '—') + '</td></tr>';
+  }).join('');
+  $('#recSum').innerHTML = '<thead><tr><th style="text-align:left">記録</th><th>素点<small>/1000</small></th><th>京大換算<small>/275</small></th><th>得点率</th><th>77%まで</th></tr></thead><tbody>' + rows + '</tbody>';
+}
+
+function numOf(v){ return (typeof v === 'number' && isFinite(v)) ? v : null; }
+function yen(n){ return Math.round(n).toLocaleString('ja-JP'); }
+function renderVideo(){
+  var v = state.video || {};
+  var a = $('#vMin'), b = $('#vPer');
+  if (document.activeElement !== a) a.value = numOf(v.min) !== null ? v.min : '';
+  if (document.activeElement !== b) b.value = numOf(v.per) !== null ? v.per : '';
+  renderVideoOut();
+}
+function renderVideoOut(){
+  var v = state.video || {}, m = numOf(v.min), p = numOf(v.per), sample = (m === null || p === null);
+  var mm = m === null ? 30 : m, pp = p === null ? 2 : p, h = mm * pp * 7 / 60;
+  var msg, cls;
+  if (h <= 3){ msg = '週3時間以内。このペースなら勉強への影響は小さい。'; cls = 'good-t'; }
+  else if (h <= 6){ msg = '週3時間を超える。型を作って1本の時間を短くするか、本数を減らす。'; cls = 'warn-t'; }
+  else { msg = '夜勤期の勉強時間（週20時間ほど）の3割を超える。共テまでは1日1本に減らすのも手。'; cls = 'bad-t'; }
+  $('#vOut').innerHTML = '<span class="hint">' + (sample ? '例：1本30分・1日2本で計算' : '1本' + mm + '分 × 1日' + pp + '本 × 7日') + '</span>'
+    + '<span class="big ' + cls + '">' + f1(h) + '<small>時間／週</small></span><p>' + msg + '</p>';
+}
+function renderMoney(){
+  var m = state.money || {};
+  $$('#v-life input[data-m]').forEach(function(inp){
+    var k = inp.getAttribute('data-m');
+    if (document.activeElement !== inp) inp.value = numOf(m[k]) !== null ? m[k] : '';
+  });
+  renderMoneyOut();
+}
+function renderMoneyOut(){
+  var m = state.money || {}, s = numOf(m.save), inc = numOf(m.inc), live = numOf(m.live), ex = numOf(m.exam), sh = numOf(m.shift);
+  var out = $('#mOut');
+  if (s === null && inc === null && live === null){ out.innerHTML = '<p class="hint">貯金・バイト代・生活費を入れると、3月末に残るお金と、減らせる夜勤の回数を出します。</p>'; return; }
+  var rest = (s || 0) + (inc || 0) - (live || 0) * 3 - (ex || 0);
+  var cls = rest < 0 ? 'bad-t' : (rest < (live || 0) ? 'warn-t' : 'good-t');
+  var html = '<span class="hint">3月末に残るお金</span><span class="big ' + cls + '">' + yen(rest) + '<small>円</small></span>';
+  if (rest < 0) html += '<p>足りない計算です。夜勤は減らさない方がいい。</p>';
+  else if (sh && sh > 0){
+    var cut = Math.max(0, Math.floor((rest - (live || 0)) / sh));
+    html += '<p>生活費1か月分を予備に残したうえで、減らせる夜勤は <b>' + cut + '回</b>。' + (cut > 0 ? '減らすなら12/18以降の分から。職場には早めに相談する。' : '今のところ減らさない方がいい。') + '</p>';
+  } else html += '<p>夜勤1回の手取りを入れると、減らせる回数を出します。</p>';
+  out.innerHTML = html;
+}
+
+function renderView(){
+  renderHeader();
+  if (view === 'today') renderToday();
+  else if (view === 'weeks') renderWeeks();
+  else if (view === 'subjects'){ if (editing()) renderRecSummary(); else renderRecInputs(); }
+  else if (view === 'video') renderVideo();
+  else if (view === 'life') renderMoney();
+}
+function editing(){
+  var a = document.activeElement;
+  return !!a && ((a.tagName === 'INPUT' && a.type !== 'checkbox') || a.tagName === 'TEXTAREA');
+}
+var deferred = false;
+function requestRender(){ if (editing()){ deferred = true; return; } renderView(); }
+document.addEventListener('focusout', function(){
+  setTimeout(function(){ if (deferred && !editing()){ deferred = false; renderView(); } }, 0);
+});
+
+/* ---------- tabs ---------- */
+var TABS = ['today','weeks','subjects','video','life'];
+function show(name){
+  if (TABS.indexOf(name) < 0) name = 'today';
+  view = name;
+  TABS.forEach(function(t){ $('#v-' + t).hidden = (t !== name); });
+  $$('.tab').forEach(function(btn){ btn.setAttribute('aria-selected', String(btn.getAttribute('data-tab') === name)); });
+  renderView();
+}
+$$('.tab').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var name = btn.getAttribute('data-tab');
+    if (location.hash !== '#' + name) location.hash = name; else show(name);
+    window.scrollTo(0, 0);
+  });
+});
+window.addEventListener('hashchange', function(){ show(location.hash.slice(1)); });
+
+/* ---------- events: today ---------- */
+$('#prevDay').addEventListener('click', function(){ if (cur > START){ cur = addDays(cur, -1); renderToday(); } });
+$('#nextDay').addEventListener('click', function(){ if (cur < LAST){ cur = addDays(cur, 1); renderToday(); } });
+$('#backToday').addEventListener('click', function(){ cur = clampDate(planToday()); renderToday(); });
+$('#dType').addEventListener('click', function(e){
+  var btn = e.target.closest('button[data-type]'); if (!btn) return;
+  var p = {}; p[cur] = btn.getAttribute('data-type');
+  commit({ dayType:p }); renderToday();
+});
+$('#dRows').addEventListener('change', function(e){
+  var inp = e.target; if (!inp || !inp.matches('input[type="checkbox"][data-id]')) return;
+  var day = {}; day[inp.getAttribute('data-id')] = inp.checked;
+  var p = {}; p[cur] = day;
+  commit({ checks:p }); renderProgress();
+});
+var memoTimer = null;
+$('#dMemo').addEventListener('input', function(e){
+  var val = e.target.value, day = cur;
+  clearTimeout(memoTimer);
+  memoTimer = setTimeout(function(){ var p = {}; p[day] = val; commit({ notes:p }); }, 500);
+});
+$('#nightEnd').addEventListener('click', function(e){
+  var btn = e.target.closest('button[data-end]'); if (!btn) return;
+  commit({ cfg:{ nightEnd:btn.getAttribute('data-end') } }); renderWeeks();
+});
+$('#cal').addEventListener('click', function(e){
+  var c = e.target.closest('.cell'); if (!c) return;
+  cur = c.getAttribute('data-d');
+  if (location.hash !== '#today') location.hash = 'today'; else show('today');
+  window.scrollTo(0, 0);
+});
+
+/* ---------- events: subjects ---------- */
+$('#recSeg').addEventListener('click', function(e){
+  var btn = e.target.closest('button[data-rec]'); if (!btn) return;
+  recSel = btn.getAttribute('data-rec');
+  try { localStorage.setItem('kyote8w:rec', recSel); } catch (err) {}
+  renderRecInputs();
+});
+$('#recGrid').addEventListener('input', function(e){
+  var inp = e.target.closest('input[data-k]'); if (!inp) return;
+  var f = REC_FIELDS.filter(function(x){ return x.k === inp.getAttribute('data-k'); })[0];
+  var v = inp.value === '' ? null : Math.round(Number(inp.value));
+  if (v !== null && !isFinite(v)) v = null;
+  if (v !== null) v = Math.max(0, Math.min(f.max, v));
+  var r = {}; r[f.k] = v; var p = {}; p[recSel] = r;
+  commit({ rec:p }); renderRecSummary();
+});
+$('#recGrid').addEventListener('change', function(e){
+  var inp = e.target.closest('input[data-k]'); if (!inp) return;
+  var r = state.rec[recSel] || {}, v = r[inp.getAttribute('data-k')];
+  inp.value = typeof v === 'number' ? v : '';
+});
+
+/* ---------- events: video + money ---------- */
+function bindNum(sel, apply, after){
+  $$(sel).forEach(function(inp){
+    inp.addEventListener('input', function(){
+      var v = inp.value === '' ? null : Number(inp.value);
+      if (v !== null && (!isFinite(v) || v < 0)) v = null;
+      apply(inp, v); after();
+    });
+  });
+}
+bindNum('#vMin, #vPer', function(inp, v){ commit({ video: inp.id === 'vMin' ? { min:v } : { per:v } }); }, renderVideoOut);
+bindNum('#v-life input[data-m]', function(inp, v){ var p = {}; p[inp.getAttribute('data-m')] = v; commit({ money:p }); }, renderMoneyOut);
+
+/* ---------- copy ---------- */
+function selectNode(node){
+  try { var range = document.createRange(); range.selectNodeContents(node); var s = window.getSelection(); s.removeAllRanges(); s.addRange(range); } catch (e) {}
+}
+$$('[data-copy]').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var node = $(btn.getAttribute('data-copy')), text = node ? node.textContent : '', label = btn.textContent;
+    var done = function(msg){ btn.textContent = msg; setTimeout(function(){ btn.textContent = label; }, 1600); };
+    var pr = null;
+    try { pr = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(text) : null; } catch (e) { pr = null; }
+    if (pr) pr.then(function(){ done('コピーしました'); }, function(){ selectNode(node); done('選択しました'); });
+    else { selectNode(node); done('選択しました'); }
+  });
+});
+
+/* ---------- #selftest: checks the plan for every day and the merge rules, without touching storage ---------- */
+function runSelftest(){
+  var errs = [], info = {};
+  function ok(c, m){ if (!c) errs.push(m); }
+  try {
+    [NIGHT_MAYBE, NIGHT_SURE].forEach(function(end){
+      state = blank(); TS = {}; state.cfg.nightEnd = end;
+      for (var d = START; d <= LAST; d = addDays(d, 1)){
+        var p = planFor(d);
+        ok(p && typeof p.goal === 'string', 'goal ' + d);
+        ok(p.rows && (p.rows.length > 0 || phaseOf(d) === 'prep'), 'rows ' + d + ' ' + end);
+        var ids = {};
+        (p.rows || []).forEach(function(r){ if (r.id){ ok(!ids[r.id], 'dup id ' + r.id + ' ' + d); ids[r.id] = 1; } ok(typeof r.l === 'string' && r.l, 'label ' + d); });
+        cur = d; renderToday();
+      }
+      renderWeeks();
+      ok($$('#cal .cell').length === 56, 'cal cells');
+    });
+    state = blank(); TS = {};
+    ok(typeOf('2026-11-27') === 'off', 'friday off');
+    ok(typeOf('2026-11-28') === 'night', 'saturday night');
+    ok(phaseOf('2026-12-20') === 'night', 'maybe night');
+    state.cfg.nightEnd = NIGHT_SURE;
+    ok(phaseOf('2026-12-20') === 'focus', 'early focus');
+    ok(planFor('2026-12-18').replace === true, 'switch day 12/18');
+    ok(earlyFocus('2026-12-19') === 'A' && earlyFocus('2026-12-20') === 'B', 'A/B alternation');
+    state = blank(); TS = {};
+    // overtime the night before shortens the next day
+    state.dayType['2026-11-30'] = 'ot';
+    ok(nightPlan('2026-12-02').rows[1].l.indexOf('80') >= 0, 'normal core');
+    state.dayType['2026-12-02'] = 'ot';
+    ok(nightPlan('2026-12-03').rows[1].l.indexOf('30') >= 0, 'short core after overtime');
+    // merge: newer wins per value, both directions
+    state = blank(); TS = {};
+    commit({ checks:{ '2026-11-28':{ core:true } }, notes:{ '2026-11-28':'A' } });
+    var mine = JSON.parse(JSON.stringify(planDoc()));
+    var other = { app:'kyote-plan', v:1, state:{ notes:{ '2026-11-28':'B' }, checks:{ '2026-11-29':{ memo:true } } }, ts:{ 'notes/2026-11-28':TS['notes/2026-11-28'] + 5, 'checks/2026-11-29/memo':1 } };
+    var r = mergeDoc(other);
+    ok(r.changed && r.behind, 'merge flags');
+    ok(state.notes['2026-11-28'] === 'B', 'newer note wins');
+    ok(state.checks['2026-11-28'].core === true && state.checks['2026-11-29'].memo === true, 'both checks kept');
+    var older = { app:'kyote-plan', v:1, state:{ notes:{ '2026-11-28':'old' } }, ts:{ 'notes/2026-11-28':1 } };
+    r = mergeDoc(older);
+    ok(!r.changed && r.behind && state.notes['2026-11-28'] === 'B', 'older ignored');
+    r = mergeDoc(JSON.parse(JSON.stringify(planDoc())));
+    ok(!r.changed && !r.behind, 'same copy is quiet');
+    ok(mine.state.notes['2026-11-28'] === 'A', 'copy independent');
+    var txt = JSON.stringify(planDoc());
+    ok(b64dec(b64enc(txt)) === txt, 'base64');
+    info.planDocBytes = txt.length;
+  } catch (e) { errs.push('exception ' + (e && e.stack || e)); }
+  state = blank(); TS = {}; cur = clampDate(planToday()); show('today');
+  var out = document.createElement('pre');
+  out.id = 'selftest'; out.textContent = 'SELFTEST errors=' + errs.length + '\n' + errs.join('\n') + '\n' + JSON.stringify(info);
+  document.body.appendChild(out);
+}
+
+/* ---------- start ---------- */
+loadLocal();
+cur = clampDate(planToday());
+show(location.hash && location.hash !== '#selftest' ? location.hash.slice(1) : 'today');
+Cloud.init();
+if (SELFTEST) runSelftest();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js').catch(function () {});
+  /* a new version took over: reload unless the person is typing, so updates arrive without a second launch */
+  var hadSW = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    var a = document.activeElement;
+    if (hadSW && !(a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.type !== 'checkbox')))) location.reload();
+  });
+}
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+</script>
+</body>
+</html>
