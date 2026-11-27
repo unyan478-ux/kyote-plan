@@ -410,7 +410,7 @@ tr.sel th{color:var(--mark)}
 
   <div class="block">
     <h2>過去問の使い道</h2>
-    <p class="hint">「共テ過去問」フォルダに、大学入試センター公式の過去問を入れてあります（問題・正解・リスニング音声・スクリプト）。</p>
+    <p class="hint">「共テ過去問」フォルダに、大学入試センター公式の過去問を入れてあります（問題・正解・リスニング音声・スクリプト）。大問ごとに解いて自動で採点できる<a href="https://unyan478-ux.github.io/kakomon/" target="_blank" rel="noopener">共テ過去問アプリ</a>でも同じ問題が解けます。</p>
     <ul class="list-dates">
       <li><span>2026年_追試験<br>2025年_追試験</span><span>夜勤期に大問ごとに使う</span></li>
       <li><span>2025年_本試験</span><span>通し演習①（12/29・30）</span></li>
@@ -650,8 +650,12 @@ var Cloud = {
   readCfg: function(){
     var c = lsGet(K_CLOUD);
     if (c && validToken(c.token)){ this.from = 'own'; return { token:c.token, repo:c.repo || DATA_REPO }; }
-    var k = lsGet(K_KPS_CLOUD);
-    if (k && validToken(k.token) && !lsGet(K_KPS_IGNORE)){ this.from = 'kps'; return { token:k.token, repo:k.repo || DATA_REPO }; }
+    // the 一問一答 and 過去問 apps live on the same site; reuse the key either of them saved in this browser
+    var others = [K_KPS_CLOUD, 'kkm.cloud.v1'];
+    for (var i = 0; i < others.length && !lsGet(K_KPS_IGNORE); i++){
+      var k = lsGet(others[i]);
+      if (k && validToken(k.token)){ this.from = 'kps'; return { token:k.token, repo:k.repo || DATA_REPO }; }
+    }
     this.from = ''; return null;
   },
   init: function(){
@@ -772,7 +776,7 @@ function cloudMsg(text, bad){ var m = $('#cloudMsg'); if (m){ m.textContent = te
 function renderCloud(){
   var box = $('#cloudBody'); if (!box) return;
   if (!Cloud.cfg){
-    box.innerHTML = '<p>パソコンとスマホで同じ内容にするには、一問一答アプリと同じ「鍵」を1回だけ設定します。一問一答アプリでつないだことがあるブラウザなら、自動でつながります。</p>'
+    box.innerHTML = '<p>パソコンとスマホで同じ内容にするには、一問一答アプリと同じ「鍵」を1回だけ設定します。一問一答アプリか過去問アプリでつないだことがあるブラウザなら、自動でつながります。</p>'
       + '<ol class="plain">'
       + '<li><a href="' + TOKEN_URL + '" target="_blank" rel="noopener">GitHub の鍵を作るページ</a>を開く（GitHub にログインした状態で）。一問一答アプリ用に作った鍵がもうあれば、それをそのまま使えます</li>'
       + '<li>「Repository access」で <b>Only select repositories</b> → <b>kokyo-seikei-data</b> を選ぶ</li>'
@@ -783,7 +787,7 @@ function renderCloud(){
       + '<div class="inline"><button type="button" class="btn" data-act="import">ファイルを読み込む</button><button type="button" class="btn" data-act="export">バックアップを書き出す</button></div>';
   } else {
     box.innerHTML = '<p>ネットにつながっているあいだ、チェック・メモ・点数はほかの端末と自動でそろいます。オフラインで変えた分も、次につながったときに送られます。'
-      + (Cloud.from === 'kps' ? '（一問一答アプリの鍵を使っています）' : '') + '</p>'
+      + (Cloud.from === 'kps' ? '（一問一答・過去問アプリの鍵を使っています）' : '') + '</p>'
       + '<div class="inline"><button type="button" class="btn" data-act="syncnow">今すぐ同期</button><button type="button" class="btn" data-act="setup">別の端末用の連携ファイルを作る</button><button type="button" class="btn" data-act="export">バックアップを書き出す</button><button type="button" class="btn" data-act="import">ファイルを読み込む</button><button type="button" class="btn" data-act="off">この端末の同期をやめる</button></div>'
       + '<p class="hint">連携ファイルには鍵が入っています。人に渡さず、読み込んだら消してください。</p>';
   }
