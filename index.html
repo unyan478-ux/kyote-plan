@@ -133,6 +133,16 @@ a{color:var(--mark);text-underline-offset:3px}
 .row .body{display:grid;gap:1px;min-width:0}
 .row .lbl{font-weight:700;overflow-wrap:anywhere}
 .row .det{font-size:13px;color:var(--muted);line-height:1.6;overflow-wrap:anywhere}
+.row .via{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:4px}
+.row .go{font-size:12.5px;font-weight:700;color:var(--ph);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--surface);white-space:nowrap}
+.row .go:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+.row .ev{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.row .ev.done{color:var(--ok);font-weight:700}
+.side{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.apps{display:flex;gap:6px}
+.apps a{font-size:12px;font-weight:700;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.apps a:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+.rec-field.auto input{color:var(--ok)}
 .row.key .t{color:var(--ph)}
 .row.key .lbl{font-size:16px}
 .row.rest .lbl{font-weight:400;color:var(--muted)}
@@ -249,7 +259,10 @@ tr.sel th{color:var(--mark)}
         <div class="count"><span class="count-label" id="cLabel">共テまで</span><span class="count-num" id="cNum">54</span><span class="count-unit" id="cUnit">日</span></div>
         <div class="count-sub">2027年1月16日(土)・17日(日)</div>
       </div>
-      <button type="button" class="sync" id="sync" title="保存先">この端末だけ</button>
+      <div class="side">
+        <nav class="apps" aria-label="ほかのアプリ"><a href="https://unyan478-ux.github.io/kokyo-seikei/">一問一答</a><a href="https://unyan478-ux.github.io/kakomon/">過去問</a></nav>
+        <button type="button" class="sync" id="sync" title="保存先">この端末だけ</button>
+      </div>
     </div>
     <nav class="tabs" role="tablist" aria-label="画面の切り替え">
       <button class="tab" role="tab" data-tab="today" aria-selected="true">今日</button>
@@ -331,6 +344,16 @@ tr.sel th{color:var(--mark)}
 
 <section class="view" id="v-subjects" hidden>
   <div class="block">
+    <h2>理科の2科目</h2>
+    <div class="seg small" id="sciSeg" role="group" aria-label="理科の2科目">
+      <button type="button" data-sci="phy,chem" aria-pressed="false">物理・化学</button>
+      <button type="button" data-sci="chem,bio" aria-pressed="false">化学・生物</button>
+      <button type="button" data-sci="phy,bio" aria-pressed="false">物理・生物</button>
+    </div>
+    <p class="hint" id="sciNote"></p>
+  </div>
+
+  <div class="block">
     <h2>点数の記録と京大換算</h2>
     <p class="hint">素点を入れると、京大 人間健康科学科の配点（共テ275点）に換算します。まず「去年」に科目別の点を入れてください。</p>
     <div class="seg small" id="recSeg" role="group" aria-label="記録の種類">
@@ -342,6 +365,7 @@ tr.sel th{color:var(--mark)}
       <button type="button" data-rec="real" aria-pressed="false">本番</button>
     </div>
     <div class="rec-grid" id="recGrid"></div>
+    <p class="fine" id="recAuto" hidden>緑の数字は、過去問アプリで解いた点です（その回の大問ごとの最初の点の合計。手で入れた点があればそちらが優先）。</p>
     <div class="tbl"><table id="recSum"></table></div>
     <p class="fine">ボーダーの目安：河合塾77%、駿台・ベネッセ78%（B判定）。「77%まで」は京大換算で約212点との差です。</p>
   </div>
@@ -620,6 +644,147 @@ function mergeDoc(doc){
   return { changed:changed, behind:behind };
 }
 
+/* ---------- the other study apps on this site: 一問一答 (kps) and 過去問 (kkm) ----------
+   Only read here. Their records come from this browser (same site, so their storage can be read) and, when sync is on,
+   from their files in the private repository (so the phone's plan also sees what was solved on the PC).
+   - kps: logs {device: {YYYYMMDD: [解いた数, ○△, 新, 復習, 秒]}}, daysum {YYYYMMDD: [解いた数, 今日の分の残り, 目安分, 時刻]}
+   - kkm: attempts {id: {k:'2026t.kokugo.4', at, sc, mx}}, del {id: at}, prefs {subjects, at}
+   Their study day runs 4:00–4:00; a night-shift day here runs until 11:00 the next morning (dayWindow). */
+var KPS_URL = 'https://unyan478-ux.github.io/kokyo-seikei/', KKM_URL = 'https://unyan478-ux.github.io/kakomon/';
+var K_LINKS = 'kyote.links.v1';
+var SUBJ_SHORT = { kokugo:'国語', kosei:'公共政経', er:'英R', el:'英L', m1a:'数ⅠA', m2bc:'数ⅡBC', phy:'物理', chem:'化学', bio:'生物', info:'情報' };
+var SCI = { phy:'物理', chem:'化学', bio:'生物' }, SCI_ALL = ['phy','chem','bio'];
+var FULL_PTS = { kokugo:200 };
+function maxLog(a, b){
+  var o = {};
+  [a, b].forEach(function(m){
+    if (!isObj(m)) return;
+    for (var d in m){ var r = m[d]; if (!Array.isArray(r)) continue; var l = o[d] || [0,0,0,0,0]; o[d] = l.map(function(x, i){ return Math.max(x, +r[i] || 0); }); }
+  });
+  return o;
+}
+var Links = {
+  cloud:{ kps:null, kkm:null }, etag:{}, kps:{ logs:{}, daysum:{} }, kkm:{ list:[], subjects:null },
+  init: function(){
+    var c = SELFTEST ? null : lsGet(K_LINKS);
+    if (isObj(c)){ this.cloud.kps = isObj(c.kps) ? c.kps : null; this.cloud.kkm = isObj(c.kkm) ? c.kkm : null; this.etag = isObj(c.etag) ? c.etag : {}; }
+    this.rebuild();
+  },
+  save: function(){ lsSet(K_LINKS, { kps:this.cloud.kps, kkm:this.cloud.kkm, etag:this.etag }); },
+  /* keep only what the plan uses */
+  slim: function(key, doc){
+    if (!isObj(doc)) return null;
+    if (key === 'kps') return { logs:isObj(doc.logs) ? doc.logs : (isObj(doc.log) ? { base:doc.log } : {}), daysum:isObj(doc.daysum) ? doc.daysum : {} };
+    var at = {}, a = isObj(doc.attempts) ? doc.attempts : {};
+    for (var id in a){ var x = a[id]; if (x && typeof x.k === 'string' && +x.at > 0) at[id] = { k:x.k, at:+x.at, sc:+x.sc || 0, mx:+x.mx || 0 }; }
+    return { attempts:at, del:isObj(doc.del) ? doc.del : {}, prefs:isObj(doc.prefs) ? doc.prefs : {} };
+  },
+  /* this browser's copies of the apps' records + the copies last read from the repository */
+  rebuild: function(){
+    var lk = SELFTEST ? null : this.slim('kps', { logs:lsGet('kps.logs.v2') || {}, daysum:lsGet('kps.daysum.v1') });
+    var old = SELFTEST ? null : lsGet('kps.log.v1');
+    if (lk && isObj(old)) lk.logs = Object.assign({}, lk.logs, { base:maxLog(lk.logs.base, old) });
+    var ck = this.cloud.kps, logs = {}, sum = {}, k, d;
+    [lk, ck].forEach(function(src){
+      if (!src) return;
+      for (k in src.logs) logs[k] = maxLog(logs[k], src.logs[k]);
+      for (d in src.daysum){ var r = src.daysum[d]; if (Array.isArray(r) && r.length === 4 && (!sum[d] || +r[3] > +sum[d][3])) sum[d] = r; }
+    });
+    this.kps = { logs:logs, daysum:sum };
+    var lm = SELFTEST ? null : lsGet('kkm.doc.v1'), lkk = lm && lm.app === 'kkm' ? this.slim('kkm', lm) : null, cm = this.cloud.kkm;
+    var att = {}, del = {}, prefs = null;
+    [lkk, cm].forEach(function(src){
+      if (!src) return;
+      for (var id in src.attempts) att[id] = src.attempts[id];
+      for (id in src.del) del[id] = 1;
+      if (isObj(src.prefs) && (!prefs || (+src.prefs.at || 0) > (+prefs.at || 0))) prefs = src.prefs;
+    });
+    var list = [];
+    for (var id in att) if (!del[id]) list.push(att[id]);
+    list.sort(function(a, b){ return a.at - b.at; });
+    this.kkm = { list:list, subjects:prefs && Array.isArray(prefs.subjects) && prefs.subjects.length ? prefs.subjects : null };
+  }
+};
+/* the two 理科 subjects: chosen on the 科目 tab, else the past-exam app's subjects when exactly two sciences are on */
+function sciPair(){
+  var c = state.cfg && state.cfg.sci, a = typeof c === 'string' ? c.split(',').filter(function(x){ return SCI[x]; }) : [];
+  if (a.length === 2) return a;
+  var s = Links.kkm.subjects;
+  if (s){ a = SCI_ALL.filter(function(x){ return s.indexOf(x) >= 0; }); if (a.length === 2) return a; }
+  return null;
+}
+function sciName(i){ var pr = sciPair(); return pr ? SCI[pr[i]] : (i ? '理科②' : '理科①'); }
+function sciIds(i){ var pr = sciPair(); return pr ? [pr[i]] : SCI_ALL; }
+function goSubj(g){ return g.kkm === 'sci' ? (sciPair() || SCI_ALL) : g.kkm; }
+/* the hours that count for a plan day: 4:00 to 4:00, but a night-shift day runs to 11:00 the next morning */
+function dayWindow(d){
+  var a = parse(d), b = parse(addDays(d, 1));
+  a.setHours(inNight(addDays(d, -1)) ? 11 : 4); b.setHours(inNight(d) ? 11 : 4);
+  return [a.getTime(), b.getTime()];
+}
+function kpsDay(d){
+  var n = +d.replace(/-/g, ''), done = 0, L = Links.kps, s = L.daysum[n];
+  for (var k in L.logs){ var r = L.logs[k][n]; if (r) done += +r[0] || 0; }
+  return { n:Math.max(done, s ? +s[0] || 0 : 0), left:s ? +s[1] : null, est:s ? +s[2] : null };
+}
+function exLabel(id){ var m = /^(\d{4})([ht])$/.exec(id); if (m) return m[1] + (m[2] === 'h' ? '本試' : '追試'); m = /^y(\d+)$/.exec(id); return m ? '予想' + m[1] : id; }
+/* what the other app shows for this row on that day: { done, text } or null */
+function autoOf(d, r){
+  var g = r && r.go; if (!g) return null;
+  if (g.kps){
+    var k = kpsDay(d);
+    if (!k.n) return null;
+    return { done:!g.manual && k.left === 0, text:'一問一答 ' + k.n + '問' + (k.left === 0 ? '・今日の分クリア' : k.left > 0 ? '・今日の分あと' + k.left + '問' : '') };
+  }
+  var w = dayWindow(d), subj = goSubj(g);
+  var list = Links.kkm.list.filter(function(a){
+    if (a.at < w[0] || a.at >= w[1]) return false;
+    var q = a.k.split('.');
+    return subj.indexOf(q[1]) >= 0 && (!g.n || g.n.indexOf(+q[2]) >= 0) && (!g.ex || q[0] === g.ex);
+  });
+  if (!list.length) return null;
+  var name = function(a){ var q = a.k.split('.'); return SUBJ_SHORT[q[1]] + ' 第' + q[2] + '問 ' + a.sc + '/' + a.mx; };
+  if (!g.full) return { done:true, text:'✓ ' + list.slice(0, 3).map(name).join('、') + (list.length > 3 ? ' ほか' + (list.length - 3) + '問' : '') };
+  // a whole subject: the first try of each 大問 of one exam that day, adding up to the subject's full marks
+  var by = {}, seen = {}, full = {}, out = [];
+  list.forEach(function(a){
+    if (seen[a.k]) return; seen[a.k] = 1;
+    var q = a.k.split('.'), key = q[1] + '.' + q[0], b = by[key] || (by[key] = { s:q[1], ex:q[0], sc:0, mx:0 });
+    b.sc += a.sc; b.mx += a.mx;
+  });
+  for (var key in by){ var b = by[key]; if (b.mx >= (FULL_PTS[b.s] || 100)) full[b.s] = 1; out.push(b); }
+  out.sort(function(x, y){ return (full[y.s] ? 1 : 0) - (full[x.s] ? 1 : 0); });
+  var ok = Object.keys(full).length >= (g.need || subj.length);
+  return { done:ok, text:(ok ? '✓ ' : '途中：') + out.slice(0, 3).map(function(b){ return SUBJ_SHORT[b.s] + '（' + exLabel(b.ex) + '）' + b.sc + '/' + b.mx; }).join('、') };
+}
+function goHref(r){
+  var g = r.go;
+  if (g.kps) return KPS_URL + '#today';
+  var q = 's=' + goSubj(g).join(',');
+  if (g.n) q += '&n=' + g.n.join(',');
+  if (g.ex) q += '&ex=' + g.ex;
+  if (g.full) q += '&full=1';
+  var t = r.l + (r.x ? '：' + r.x : '');
+  return KKM_URL + '#' + q + '&t=' + encodeURIComponent(t.length > 60 ? t.slice(0, 59) + '…' : t);
+}
+/* 通し①②③ from the past-exam app: the first try of each 大問 of that exam (③: tries from 1/9 on), when a subject adds up to full marks */
+var SIM_EX = { s1:'2025h', s2:'2026h', s3:'y1' }, SIM_FROM = { s3:'2027-01-09' };
+function autoRec(rk){
+  var ex = SIM_EX[rk], out = {}; if (!ex) return out;
+  var from = SIM_FROM[rk] ? dayWindow(SIM_FROM[rk])[0] : 0, by = {}, seen = {};
+  Links.kkm.list.forEach(function(a){
+    var q = a.k.split('.'); if (q[0] !== ex || a.at < from || seen[a.k]) return;
+    seen[a.k] = 1; var b = by[q[1]] || (by[q[1]] = { sc:0, mx:0 }); b.sc += a.sc; b.mx += a.mx;
+  });
+  var sci = sciPair() || SCI_ALL.filter(function(x){ return by[x] && by[x].mx === 100; });
+  REC_FIELDS.forEach(function(f){
+    var sid = f.k === 'sci1' ? sci[0] : f.k === 'sci2' ? sci[1] : f.k === 'civ' ? 'kosei' : f.k, b = sid && by[sid];
+    if (b && b.mx === f.max) out[f.k] = b.sc;
+  });
+  return out;
+}
+function effRec(rk){ var r = autoRec(rk), m = state.rec[rk] || {}; for (var k in m) if (typeof m[k] === 'number') r[k] = m[k]; return r; }
+
 /* ---------- sync through the private GitHub repository the 一問一答 app already uses (no Claude needed) ---------- */
 var DATA_REPO = 'unyan478-ux/kokyo-seikei-data', DATA_PATH = 'plan.json';
 var K_CLOUD = 'kyote.cloud.v1', K_KPS_CLOUD = 'kps.cloud.v1', K_DIRTY = 'kyote.dirty.v1', K_KPS_IGNORE = 'kyote.ignoreKps.v1';
@@ -673,7 +838,7 @@ var Cloud = {
     window.addEventListener('online', function(){ self.sync(); });
     document.addEventListener('visibilitychange', function(){
       if (document.visibilityState === 'hidden'){ if (self.cfg && self.dirty) self.sync(); }
-      else if (self.cfg && Date.now() - self.lastTry > 30000) self.sync();
+      else { Links.rebuild(); requestRender(); if (self.cfg && Date.now() - self.lastTry > 30000) self.sync(); }
     });
     window.addEventListener('pagehide', function(){ if (self.cfg && self.dirty) self.sync(); });
     // pick up edits from the other device while this one stays open
@@ -740,6 +905,7 @@ var Cloud = {
         break;
       }
       this.setDirty(false); this.lastOk = Date.now(); this.set('ok');
+      this.pullOthers();
     } catch (e) {
       var k = e.kind === 'offline' || e.kind === 'auth' ? e.kind : 'error';
       this.set(k, e.message);
@@ -748,6 +914,22 @@ var Cloud = {
       this.busy = false;
       if (this.again){ this.again = false; this.schedule(2000); }
     }
+  },
+  /* the other apps' records (read only). Asked with the last ETag, so an unchanged file answers 304 and costs nothing */
+  pullOthers: async function(){
+    var c = this.cfg; if (!c || SELFTEST) return;
+    var files = { kps:'records.json', kkm:'kakomon/records.json' }, changed = false;
+    for (var key in files){
+      try {
+        var h = { Authorization:'Bearer ' + c.token, Accept:'application/vnd.github.raw+json', 'X-GitHub-Api-Version':'2022-11-28' };
+        if (Links.etag[key] && Links.cloud[key]) h['If-None-Match'] = Links.etag[key];
+        var r = await fetch('https://api.github.com/repos/' + c.repo + '/contents/' + files[key], { cache:'no-store', headers:h });
+        if (r.status === 304 || !r.ok) continue;
+        var doc = await r.json();
+        Links.cloud[key] = Links.slim(key, doc); Links.etag[key] = r.headers.get('ETag') || ''; changed = true;
+      } catch (e) {}
+    }
+    if (changed){ Links.save(); Links.rebuild(); requestRender(); }
   },
   schedule: function(ms){ var self = this; if (!this.cfg || SELFTEST || this.timer) return; this.timer = setTimeout(function(){ self.timer = 0; self.sync(); }, ms); },
   /* after an edit: send within ~15 seconds; closing or hiding the page sends right away */
@@ -856,38 +1038,44 @@ function typeOf(d){
 }
 /* weeks start on Saturday (the first night after the Friday off); 0 or 1, for things done every other week */
 function weekAlt(d){ return Math.floor(diffDays('2026-11-21', d) / 7) % 2; }
+/* the practice of each weekday. s/n = its subjects (and 大問) in the past-exam app; shortGo:false = the short version is not in the app */
 function coreOf(d){
-  var w = wd(d), a = weekAlt(d);
+  var w = wd(d), a = weekAlt(d), sc = a ? 1 : 0, sn = sciName(sc);
   return ({
-    6:{ full:'古文・漢文：追試験の大問1つ＋句法・単語の確認', short:'漢文句法か古文単語' },
-    0:{ full:'英語リーディング：大問2〜3個', short:'英語リーディング：大問1つ' },
-    1:{ full:(a ? '理科②' : '理科①') + '：追試験の大問＋知識の確認', short:(a ? '理科②' : '理科①') + 'の知識問題だけ' },
-    2:{ full:(a ? '数学ⅡBC' : '数学ⅠA') + '：大問2個', short:'数学：前に間違えた大問1つの解き直し' },
-    3:{ full:'英語リーディング：大問2〜3個', short:'英語リーディング：大問1つ' },
-    4:{ full:'情報Ⅰ：過去問の大問1〜2個', short:'情報Ⅰ：大問1つ' },
-    5:{ full:'数学（ⅠAとⅡBCの苦手な方）：大問2個', short:'数学：大問1つ' }
+    6:{ full:'古文・漢文：追試験の大問1つ＋句法・単語の確認', short:'漢文句法か古文単語', s:['kokugo'], n:[4,5], shortGo:false },
+    0:{ full:'英語リーディング：大問2〜3個', short:'英語リーディング：大問1つ', s:['er'] },
+    1:{ full:sn + '：追試験の大問＋知識の確認', short:sn + 'の知識問題だけ', s:sciIds(sc) },
+    2:{ full:(a ? '数学ⅡBC' : '数学ⅠA') + '：大問2個', short:'数学：前に間違えた大問1つの解き直し', s:[a ? 'm2bc' : 'm1a'] },
+    3:{ full:'英語リーディング：大問2〜3個', short:'英語リーディング：大問1つ', s:['er'] },
+    4:{ full:'情報Ⅰ：過去問の大問1〜2個', short:'情報Ⅰ：大問1つ', s:['info'] },
+    5:{ full:'数学（ⅠAとⅡBCの苦手な方）：大問2個', short:'数学：大問1つ', s:['m1a','m2bc'] }
   })[w];
 }
 var MEMO2 = { 6:'英単語', 0:'古文単語・漢文句法', 1:'理科の暗記', 2:'英単語', 3:'古文単語・漢文句法', 4:'理科の暗記', 5:'英単語' };
 function weakOf(d){
   var a = weekAlt(d);
-  return (a ? '数学ⅠA' : '数学ⅡBC') + '：大問2個（今週の火曜にやらなかった方）＋' + (a ? '理科①' : '理科②') + 'の知識問題（今週の月曜にやらなかった方）';
+  return (a ? '数学ⅠA' : '数学ⅡBC') + '：大問2個（今週の火曜にやらなかった方）＋' + sciName(a ? 0 : 1) + 'の知識問題（今週の月曜にやらなかった方）';
 }
-var OFF_ROT = ['英語リーディング 80分','数学ⅠA 70分','公共，政治・経済 60分','国語 90分','数学ⅡBC 70分','理科2科目 120分','情報Ⅰ 60分','英語リスニング 30分＋リーディング大問2つ'];
+function weakSubj(d){ var a = weekAlt(d); return [a ? 'm1a' : 'm2bc'].concat(sciIds(a ? 0 : 1)); }
+var OFF_ROT = [
+  { l:'英語リーディング 80分', s:['er'] }, { l:'数学ⅠA 70分', s:['m1a'] }, { l:'公共，政治・経済 60分', s:['kosei'] }, { l:'国語 90分', s:['kokugo'] },
+  { l:'数学ⅡBC 70分', s:['m2bc'] }, { l:'理科2科目 120分', s:'sci' }, { l:'情報Ⅰ 60分', s:['info'] }, { l:'英語リスニング 30分＋リーディング大問2つ', s:['el'] }
+];
 
 function nightPlan(d){
   var w = wd(d), c = coreOf(d), prev = addDays(d, -1);
   var late = inNight(prev) && typeOf(prev) === 'ot', ot = typeOf(d) === 'ot';
+  var coreGo = late && c.shortGo === false ? null : { kkm:c.s, n:c.n };
   return { goal: ot ? '夜勤（残業あり）の日：起きてすぐ演習、行き帰りの電車で暗記' : '夜勤の日：起きてすぐ演習、行き帰りの電車で暗記', shift:true, rows:[
     { t: late ? '16:00' : '15:00', l:'起床・食事', x: late ? '昨夜は残業で帰りが遅かったので、今日は睡眠を優先して演習を短くする' : '起きたらカーテンを開けて光を浴びる', rest:true },
     late
-      ? { t:'16:15', l:'① 演習 30分', x:c.short, id:'core', key:true }
-      : { t:'15:20', l:'① 演習 80分', x:c.full + ' → 丸つけ → 解き直し', id:'core', key:true },
+      ? { t:'16:15', l:'① 演習 30分', x:c.short, id:'core', key:true, go:coreGo }
+      : { t:'15:20', l:'① 演習 80分', x:c.full + ' → 丸つけ → 解き直し', id:'core', key:true, go:coreGo },
     { t:'16:45', l:'出発の準備', x:'スマホの充電・イヤホン・単語帳', rest:true },
-    { t:'17:14', l:'行きの電車', x:'公共政経の一問一答「今日の分」。終わらなければ帰りの電車で続ける', id:'memo', key:true },
+    { t:'17:14', l:'行きの電車', x:'公共政経の一問一答「今日の分」。終わらなければ帰りの電車で続ける', id:'memo', key:true, go:{ kps:1 } },
     { t:'19:00', l:'仕事（時間外 2時間）', rest:true },
     { t:'21:00', l:'夜勤（〜6:00）', x:'休憩に余裕があれば' + MEMO2[w] + 'を10分', id:'brk' },
-    { t: ot ? '8:00' : '6:00', l: ot ? '残業のあと帰りの電車' : '帰りの電車', x:'リスニング15分（解いた過去問の音声）→ ' + MEMO2[w] + '。サングラスや帽子で朝日をさえぎると眠りやすい', id:'listen', key:true },
+    { t: ot ? '8:00' : '6:00', l: ot ? '残業のあと帰りの電車' : '帰りの電車', x:'リスニング15分（解いた過去問の音声）→ ' + MEMO2[w] + '。サングラスや帽子で朝日をさえぎると眠りやすい', id:'listen', key:true, go:{ kkm:['el'] } },
     { t: ot ? '10:00' : '8:00', l: ot ? '睡眠 6時間' : '睡眠 7時間', x:'遮光カーテンか、耳栓とアイマスク。スマホは手の届かない所へ', rest:true }
   ], min:'疲れた日は <b>行きの電車の一問一答</b> と <b>帰りのリスニング</b> だけでよい。ゼロの日を作らない。' };
 }
@@ -897,16 +1085,16 @@ function offIndex(d){
   return Math.max(0, n - 1);
 }
 function offPlan(d){
-  var fri = wd(d) === 5;
+  var fri = wd(d) === 5, rot = OFF_ROT[offIndex(d) % OFF_ROT.length];
   return { goal:'休みの夜：本番形式で1科目＋弱点＋その週の動画づくり', rows:[
     { t:'15:00', l:'起床・食事', x:'寝る時刻は夜勤の日と同じ（朝8時ごろ）にすると、' + (fri ? '土曜' : '次') + 'の夜勤が楽', rest:true },
-    { t:'15:30', l:'本番形式 1科目', x:OFF_ROT[offIndex(d) % OFF_ROT.length] + '。時間を計って1科目まるごと', id:'full', key:true },
+    { t:'15:30', l:'本番形式 1科目', x:rot.l + '。時間を計って1科目まるごと', id:'full', key:true, go:{ kkm:rot.s, full:1, need:rot.s === 'sci' ? 2 : 0 } },
     { t:'続けて', l:'丸つけ・解き直し 45分', x:'間違えた理由を1行で書く（知識不足／時間不足／ケアレス）', id:'review', key:true },
     { t:'18:30', l:'買い出し・家事・食事', rest:true },
     { t:'19:30', l:'動画まとめ作業 2時間半まで', x:'1週間分を撮影 → 編集 → 予約まで', id:'vbatch' },
-    { t:'22:00', l:'弱点 2時間', x:weakOf(d), id:'weak', key:true },
+    { t:'22:00', l:'弱点 2時間', x:weakOf(d), id:'weak', key:true, go:{ kkm:weakSubj(d) } },
     { t:'0:00', l:'夜食・休憩', rest:true },
-    { t:'0:30', l:'暗記・復習 1時間半', x:'公共政経の一問一答＋古文単語・漢文句法', id:'memo', key:true },
+    { t:'0:30', l:'暗記・復習 1時間半', x:'公共政経の一問一答＋古文単語・漢文句法', id:'memo', key:true, go:{ kps:1 } },
     { t:'2:00', l:'ここからは自由', x:'疲れていれば休む。余力があれば、今週の演習の解き直し', rest:true },
     { t:'8:00', l:'寝る', rest:true }
   ], min:'<b>本番形式1科目</b> だけはやる。休みの日に休むのも大事なので、残りは体調で決めてよい。' };
@@ -951,7 +1139,7 @@ function sim1(no, set){
     { t:'13:00', l:'国語 90分', id:'jp', key:true },
     { t:'15:20', l:'英語リーディング 80分', id:'er', key:true },
     { t:'17:30', l:'英語リスニング 30分', id:'el', key:true },
-    { t:'夜', l:'採点して「科目」タブに記録', x:'解き直しは次の日以降でよい', id:'score' }
+    { t:'夜', l:'採点して「科目」タブで確認', x:'過去問アプリで解いた科目は、点が自動で入る。紙で解いた科目だけ手で入れる。解き直しは次の日以降でよい', id:'score' }
   ], min:'時間は本番と同じに。途中で答えを見ない。' };
 }
 function sim2(no, set){
@@ -961,7 +1149,7 @@ function sim2(no, set){
     { t:'13:00', l:'数学ⅠA 70分', id:'m1', key:true },
     { t:'15:00', l:'数学ⅡBC 70分', id:'m2', key:true },
     { t:'17:00', l:'情報Ⅰ 60分', id:'inf', key:true },
-    { t:'夜', l:'採点して「科目」タブに記録', id:'score' }
+    { t:'夜', l:'採点して「科目」タブで確認', x:'過去問アプリで解いた科目は、点が自動で入る', id:'score' }
   ], min:'時間は本番と同じに。途中で答えを見ない。' };
 }
 function reviewPlan(goal, eveningOff){
@@ -972,7 +1160,7 @@ function reviewPlan(goal, eveningOff){
     { t:'23:00', l:'寝る', id:'sleep' }
   ] };
 }
-var SETS = { 1:'2025年 本試験', 2:'2026年 本試験（去年受けた回）', 3:'予想問題パック' };
+var SETS = { 1:'2025年 本試験', 2:'2026年 本試験（去年受けた回）', 3:'予想問題 第1回（過去問アプリの「予想①」）' };
 var FOCUS = {
   '2026-12-28': function(){ return planA({ alerts:[{ h:'朝型2日目', t:'眠くても昼寝は20分まで。夜は23時に寝る。' }, { h:'中身', t:FOCUS_NOTE }] }); },
   '2026-12-29': function(){ return sim1('①', SETS[1]); },
@@ -1090,7 +1278,22 @@ function afterPlan(){
     { t:'2/25', l:'京大 前期（出願した場合）', rest:true }
   ] };
 }
-function planFor(d){
+/* rows of the focus period: which app each one opens (and is ticked from), by row id */
+var FOCUS_GO = { am:{ kps:1 }, s4:{ kps:1 }, n1:{ kps:1, manual:1 }, r3:{ kps:1, manual:1 }, f2:{ kps:1, manual:1 },
+  civ:{ kkm:['kosei'], full:1 }, jp:{ kkm:['kokugo'], full:1 }, er:{ kkm:['er'], full:1 }, el:{ kkm:['el'], full:1 },
+  sci:{ kkm:'sci', full:1, need:2 }, m1:{ kkm:['m1a'], full:1 }, m2:{ kkm:['m2bc'], full:1 }, inf:{ kkm:['info'], full:1 } };
+var SIM_EX_DAY = { '2026-12-29':'2025h', '2026-12-30':'2025h', '2027-01-02':'2026h', '2027-01-03':'2026h', '2027-01-09':'y1', '2027-01-10':'y1' };
+function withGo(d, p){
+  var ex = SIM_EX_DAY[d];
+  if (!p || !p.rows || !p.rows.some(function(r){ return !r.go && FOCUS_GO[r.id]; })) return p;
+  return Object.assign({}, p, { rows:p.rows.map(function(r){
+    if (r.go || !FOCUS_GO[r.id]) return r;
+    var g = Object.assign({}, FOCUS_GO[r.id]); if (ex && g.kkm) g.ex = ex;
+    return Object.assign({}, r, { go:g });
+  }) });
+}
+function planFor(d){ return withGo(d, planBase(d)); }
+function planBase(d){
   var ph = phaseOf(d), sp = specialFor(d), p;
   if (sp && sp.replace) return sp;
   if (ph === 'night') p = typeOf(d) === 'off' ? offPlan(d) : nightPlan(d);
@@ -1105,9 +1308,10 @@ function planFor(d){
   }
   return p;
 }
+function isDone(ck, r, au){ return ck[r.id] === true || (ck[r.id] !== false && !!(au && au.done)); }
 function progressOf(d, p){
   var ck = state.checks[d] || {}, done = 0, total = 0;
-  (p.rows || []).forEach(function(r){ if (r.id){ total++; if (ck[r.id] === true) done++; } });
+  (p.rows || []).forEach(function(r){ if (r.id){ total++; if (isDone(ck, r, autoOf(d, r))) done++; } });
   return { done:done, total:total };
 }
 
@@ -1145,14 +1349,21 @@ function renderToday(){
   }
   $('#dGoal').textContent = p.goal || '';
   $('#dAlerts').innerHTML = (p.alerts || []).map(function(a){ return '<div class="alert"><b>' + esc(a.h) + '</b><span>' + esc(a.t) + '</span></div>'; }).join('');
-  var ck = state.checks[d] || {}, i = 0;
+  var ck = state.checks[d] || {}, i = 0, linkOk = d >= clampDate(planToday());
   $('#dRows').innerHTML = (p.rows || []).map(function(r){
     var tc = /^[0-9]/.test(r.t || '') && !/[^0-9:]/.test(r.t) ? 't' : 't jp';
+    var au = autoOf(d, r);
     var box = r.id
-      ? '<label class="mk"><input type="checkbox" data-id="' + esc(r.id) + '"' + (ck[r.id] === true ? ' checked' : '') + ' aria-label="' + esc(r.l) + '"><span class="oval">' + (++i) + '</span></label>'
+      ? '<label class="mk"><input type="checkbox" data-id="' + esc(r.id) + '"' + (isDone(ck, r, au) ? ' checked' : '') + ' aria-label="' + esc(r.l) + '"><span class="oval">' + (++i) + '</span></label>'
       : '<span></span>';
+    var via = '';
+    if (r.go && (linkOk || (au && au.text))){
+      via = '<span class="via">'
+        + (linkOk ? '<a class="go" href="' + esc(goHref(r)) + '">' + (r.go.kps ? '一問一答で解く' : '過去問アプリで解く') + ' ›</a>' : '')
+        + (au && au.text ? '<span class="ev' + (au.done ? ' done' : '') + '">' + esc(au.text) + '</span>' : '') + '</span>';
+    }
     return '<li class="row' + (r.key ? ' key' : '') + (r.rest ? ' rest' : '') + '"><span class="' + tc + '">' + esc(r.t || '') + '</span>'
-      + '<span class="body"><span class="lbl">' + esc(r.l) + '</span>' + (r.x ? '<span class="det">' + esc(r.x) + '</span>' : '') + '</span>' + box + '</li>';
+      + '<span class="body"><span class="lbl">' + esc(r.l) + '</span>' + (r.x ? '<span class="det">' + esc(r.x) + '</span>' : '') + via + '</span>' + box + '</li>';
   }).join('');
   $('#dShift').hidden = !p.shift;
   $('#dMin').hidden = !p.min;
@@ -1210,18 +1421,29 @@ function calc(r){
   REC_FIELDS.forEach(function(f){ var v = r ? r[f.k] : null; if (typeof v === 'number' && isFinite(v)){ raw += v; kd += v * f.w; n++; } });
   return { raw:raw, kd:kd, n:n };
 }
+function recName(f){ return f.k === 'sci1' ? sciName(0) : f.k === 'sci2' ? sciName(1) : f.name; }
+function renderSci(){
+  var pr = sciPair(), own = typeof state.cfg.sci === 'string' && state.cfg.sci.split(',').length === 2;
+  $$('#sciSeg button').forEach(function(btn){ btn.setAttribute('aria-pressed', String(!!pr && btn.getAttribute('data-sci') === pr.join(','))); });
+  $('#sciNote').textContent = pr
+    ? (own ? '' : '過去問アプリの「使う科目」から：' + SCI[pr[0]] + '・' + SCI[pr[1]] + '。') + '予定の「理科」の行と、点数の記録の科目名がこの2つになります。'
+    : '選ぶと、予定の「理科①・②」が科目名になり、過去問アプリでその科目を解いたときに自動でチェックが付きます。';
+}
 function renderRecInputs(){
-  var r = state.rec[recSel] || {};
+  renderSci();
+  var r = state.rec[recSel] || {}, au = autoRec(recSel), anyAuto = false;
   $('#recGrid').innerHTML = REC_FIELDS.map(function(f){
-    var v = (typeof r[f.k] === 'number') ? r[f.k] : '';
-    return '<label class="rec-field" for="rec-' + f.k + '"><span>' + f.name + '</span><input id="rec-' + f.k + '" data-k="' + f.k + '" type="number" inputmode="numeric" min="0" max="' + f.max + '" step="1" placeholder="—" value="' + v + '"><small>/' + f.max + '</small></label>';
+    var manual = typeof r[f.k] === 'number', v = manual ? r[f.k] : (typeof au[f.k] === 'number' ? au[f.k] : '');
+    if (!manual && v !== '') anyAuto = true;
+    return '<label class="rec-field' + (!manual && v !== '' ? ' auto' : '') + '" for="rec-' + f.k + '"><span>' + recName(f) + '</span><input id="rec-' + f.k + '" data-k="' + f.k + '" type="number" inputmode="numeric" min="0" max="' + f.max + '" step="1" placeholder="—" value="' + v + '"><small>/' + f.max + '</small></label>';
   }).join('');
   $$('#recSeg button').forEach(function(btn){ btn.setAttribute('aria-pressed', String(btn.getAttribute('data-rec') === recSel)); });
+  $('#recAuto').hidden = !anyAuto;
   renderRecSummary();
 }
 function renderRecSummary(){
   var rows = RECS.map(function(R){
-    var c = calc(state.rec[R.k]), sel = R.k === recSel ? ' class="sel"' : '';
+    var c = calc(effRec(R.k)), sel = R.k === recSel ? ' class="sel"' : '';
     if (!c.n) return '<tr' + sel + '><th scope="row">' + R.name + '</th><td colspan="4" class="dim">未入力</td></tr>';
     var full = c.n === REC_FIELDS.length, gap = BORDER - c.kd;
     return '<tr' + sel + '><th scope="row">' + R.name + (full ? '' : ' <small>' + c.n + '/9科目</small>') + '</th>'
@@ -1360,8 +1582,13 @@ $('#recGrid').addEventListener('input', function(e){
 });
 $('#recGrid').addEventListener('change', function(e){
   var inp = e.target.closest('input[data-k]'); if (!inp) return;
-  var r = state.rec[recSel] || {}, v = r[inp.getAttribute('data-k')];
+  var k = inp.getAttribute('data-k'), m = state.rec[recSel] || {}, v = effRec(recSel)[k];
   inp.value = typeof v === 'number' ? v : '';
+  inp.parentNode.classList.toggle('auto', typeof m[k] !== 'number' && typeof v === 'number');
+});
+$('#sciSeg').addEventListener('click', function(e){
+  var btn = e.target.closest('button[data-sci]'); if (!btn) return;
+  commit({ cfg:{ sci:btn.getAttribute('data-sci') } }); renderRecInputs();
 });
 
 /* ---------- events: video + money ---------- */
@@ -1439,6 +1666,51 @@ function runSelftest(){
     r = mergeDoc(JSON.parse(JSON.stringify(planDoc())));
     ok(!r.changed && !r.behind, 'same copy is quiet');
     ok(mine.state.notes['2026-11-28'] === 'A', 'copy independent');
+    // links to the other apps: rows open the right place and tick themselves from the records
+    state = blank(); TS = {};
+    var sat = '2026-11-28', w0 = dayWindow(sat);
+    ok(w0[1] - w0[0] === 24 * 3600e3 && new Date(w0[1]).getHours() === 11, 'night day runs to 11:00');
+    var core = nightPlan(sat).rows.filter(function(r){ return r.id === 'core'; })[0];
+    ok(core.go && goHref(core).indexOf('#s=kokugo&n=4,5&t=') > 0, 'core link ' + goHref(core));
+    ok(autoOf(sat, core) === null, 'no record, no tick');
+    Links.kkm = { list:[
+      { k:'2026t.kokugo.4', at:w0[0] + 5 * 3600e3, sc:30, mx:45 },
+      { k:'2026t.el.1', at:w0[1] - 3 * 3600e3, sc:10, mx:12 },
+      { k:'2026t.er.1', at:dayWindow('2026-11-27')[0] + 3600e3, sc:40, mx:50 },
+      { k:'2026t.er.2', at:dayWindow('2026-11-27')[0] + 7200e3, sc:30, mx:50 },
+      { k:'2025h.kokugo.1', at:1, sc:40, mx:45 }, { k:'2025h.kokugo.2', at:2, sc:40, mx:45 }, { k:'2025h.kokugo.3', at:3, sc:15, mx:20 },
+      { k:'2025h.kokugo.4', at:4, sc:30, mx:45 }, { k:'2025h.kokugo.5', at:5, sc:35, mx:45 }, { k:'2025h.kokugo.5', at:6, sc:45, mx:45 }
+    ], subjects:['kokugo','phy','chem','er','el'] };
+    var au = autoOf(sat, core);
+    ok(au && au.done && au.text.indexOf('国語 第4問 30/45') >= 0, 'core ticked from the past-exam app');
+    var listen = nightPlan(sat).rows.filter(function(r){ return r.id === 'listen'; })[0];
+    ok(autoOf(sat, listen) && autoOf(sat, listen).done, 'listening on the train home counts for the night before');
+    ok(!autoOf('2026-11-29', nightPlan('2026-11-29').rows.filter(function(r){ return r.id === 'listen'; })[0]), 'and not for the next day');
+    var full = offPlan('2026-11-27').rows.filter(function(r){ return r.id === 'full'; })[0];
+    ok(full.go.full && autoOf('2026-11-27', full).done && autoOf('2026-11-27', full).text.indexOf('英R（2026追試）70/100') >= 0, 'whole subject on the Friday off');
+    Links.kkm.list.pop(); Links.kkm.list.splice(3, 1);
+    ok(!autoOf('2026-11-27', full).done && autoOf('2026-11-27', full).text.indexOf('途中') === 0, 'half a subject is not done');
+    ok(autoRec('s1').kokugo === 160 && autoRec('s1').er === undefined, 'full-run score from first tries ' + JSON.stringify(autoRec('s1')));
+    ok(sciName(0) === '物理' && sciName(1) === '化学', 'science names from the past-exam app');
+    state.cfg.sci = 'chem,bio';
+    ok(sciName(0) === '化学' && coreOf('2026-11-30').s.join() === (weekAlt('2026-11-30') ? 'bio' : 'chem'), 'science chosen here wins');
+    var memo = nightPlan(sat).rows.filter(function(r){ return r.id === 'memo'; })[0];
+    ok(goHref(memo).indexOf('kokyo-seikei/#today') > 0, 'quiz link');
+    Links.kps = { logs:{ dA:{ 20261128:[12,10,4,8,300] }, dB:{ 20261128:[8,6,2,6,200] } }, daysum:{ 20261128:[20,5,4,1] } };
+    au = autoOf(sat, memo);
+    ok(au && !au.done && au.text === '一問一答 20問・今日の分あと5問', 'quiz count across devices ' + (au && au.text));
+    Links.kps.daysum[20261128] = [20, 0, 0, 2];
+    ok(autoOf(sat, memo).done, 'quiz ticked when 今日の分 is done');
+    ok(progressOf(sat, planFor(sat)).done === 3, 'progress counts the ticks from the apps');
+    commit({ checks:{ '2026-11-28':{ memo:false } } });
+    ok(progressOf(sat, planFor(sat)).done === 2, 'an untick by hand wins');
+    var sim = planFor('2027-01-09').rows.filter(function(r){ return r.id === 'civ'; })[0];
+    ok(sim.go && sim.go.ex === 'y1' && goHref(sim).indexOf('&ex=y1&full=1') > 0, 'full-run day names the exam');
+    ok(planFor('2027-01-04').rows.filter(function(r){ return r.id === 'am'; })[0].go.kps === 1, 'focus rows get links');
+    var lsl = Links.slim('kkm', { attempts:{ a:{ k:'x.y.1', at:5, sc:1, mx:2, a:{ '1':'3' } } }, del:{}, prefs:{} });
+    ok(lsl.attempts.a && lsl.attempts.a.a === undefined, 'only what the plan needs is kept');
+    Links.kps = { logs:{}, daysum:{} }; Links.kkm = { list:[], subjects:null };
+    state = blank(); TS = {};
     var txt = JSON.stringify(planDoc());
     ok(b64dec(b64enc(txt)) === txt, 'base64');
     info.planDocBytes = txt.length;
@@ -1451,6 +1723,10 @@ function runSelftest(){
 
 /* ---------- start ---------- */
 loadLocal();
+Links.init();
+window.addEventListener('storage', function(e){
+  if (e.key === null || /^(kps\.(logs\.v2|log\.v1|daysum\.v1)|kkm\.doc\.v1)$/.test(e.key)){ Links.rebuild(); requestRender(); }
+});
 cur = clampDate(planToday());
 show(location.hash && location.hash !== '#selftest' ? location.hash.slice(1) : 'today');
 Cloud.init();
