@@ -1,6 +1,6 @@
 /* Offline cache for the plan page. build.py writes a hash of the files into VERSION below,
    so the phone picks up a new copy the next time it opens the app online. */
-const VERSION = 'f360f4c5ba09';
+const VERSION = '419045ec084a';
 const CACHE = 'kyote-app-' + VERSION;
 const FONTS = 'kyote-fonts';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
